@@ -789,3 +789,13 @@
         animation: none;
     }
 }
+
+
+// The header's "−": minimise the filter again (tablet and desktop; phones have their own sheet)
+.collapseButton {
+    margin-left: auto;
+
+    @include phone {
+        display: none;
+    }
+}

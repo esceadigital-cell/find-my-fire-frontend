@@ -395,3 +395,17 @@
         font-size: 28px;
     }
 }
+
+// Hover: the card lifts a little, with a soft shadow (only with a mouse)
+@media (hover: hover) {
+    .card {
+        transition:
+            translate 0.25s $ease,
+            box-shadow 0.25s $ease;
+    }
+
+    .card:hover {
+        translate: 0 -3px;
+        box-shadow: 0 10px 24px rgba(20, 20, 20, 0.1);
+    }
+}

@@ -71,6 +71,9 @@ interface SideBarProps {
     onCloseSheet: () => void;
     /** a small line in the bar after the reminder, e.g. "Answer steps 3 and 4 for better recommendations" */
     barNote: string | null;
+    /** tablet and desktop: the filter has been collapsed once, so it can be minimised again from its header */
+    canCollapse: boolean;
+    onCollapse: () => void;
 }
 
 export default function SideBar(props: SideBarProps) {
@@ -113,7 +116,7 @@ export default function SideBar(props: SideBarProps) {
         const data = await res.json();
         if (!res.ok) {
             setLookupError(data.error ?? "Something went wrong. Try again.");
-            return; // don't save an error as location data
+            return;
         }
         setLookupError(null);
         setPostcode(data.postcode); // filled in from the address
@@ -194,6 +197,23 @@ export default function SideBar(props: SideBarProps) {
     // =====================================================================
 
     const totalSteps = props.questionCategories.length + 2;
+
+    // Property size only matters in New Zealand. Elsewhere the question is hidden,
+    // so a "2 hectares or more" from before switching country is put back to the start value
+    useEffect(() => {
+        if (country !== "NZ" && props.propertyOver2Hectares !== false)
+            props.setPropertyOver2Hectares(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [country]);
+
+    // "Replacing an existing fireplace?" is also New Zealand only. It's required, so when it's hidden
+    // the answer is set to "not replacing", so it doesn't block Next. Back in New Zealand, it has to be answered again.
+    useEffect(() => {
+        setReplacingFireplace(null);
+        setCurrentFire(null);
+        props.setReplacingExistingWoodBurner(country === "NZ" ? null : false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [country]);
     const stepTitles = [
         "Location",
         "The room",
@@ -392,8 +412,8 @@ export default function SideBar(props: SideBarProps) {
                 {stepIndex < totalSteps
                     ? `Next: ${stepTitles[stepIndex]}`
                     : props.showingFires
-                        ? `See your ${props.bestCount} fire${props.bestCount === 1 ? "" : "s"}`
-                        : "See your fires"}
+                      ? `See your ${props.bestCount} fire${props.bestCount === 1 ? "" : "s"}`
+                      : "See your fires"}
             </span>
             <Icon name="arrowRight" size={14} />
         </span>
@@ -446,7 +466,7 @@ export default function SideBar(props: SideBarProps) {
                     className={styles.railOpen}
                     aria-label="Open the filter"
                 >
-                    <Icon name="sliders" />
+                    <Icon name="plus" />
                 </button>
                 <ol className={styles.railSteps}>
                     {stepTitles.map((title, i) => (
@@ -503,6 +523,17 @@ export default function SideBar(props: SideBarProps) {
                         </small>
                         <strong>{stepTitles[stepIndex - 1]}</strong>
                     </div>
+                    {/* Tablet and desktop: minimise the filter again (only after it has been collapsed once) */}
+                    {props.canCollapse && (
+                        <button
+                            type="button"
+                            className={`${styles.ib} ${styles.collapseButton}`}
+                            aria-label="Minimise the filter"
+                            onClick={props.onCollapse}
+                        >
+                            <Icon name="minus" />
+                        </button>
+                    )}
                     {/* Phones: close the sheet (the chevron turns, and stays in place) */}
                     {props.sheetOpen && (
                         <button
@@ -533,8 +564,8 @@ export default function SideBar(props: SideBarProps) {
                                 i + 1 === stepIndex
                                     ? styles.now
                                     : i + 1 < stepIndex && stepDone(i + 1)
-                                        ? styles.done // passed and complete: black. Passed with gaps: stays grey
-                                        : undefined
+                                      ? styles.done // passed and complete: black. Passed with gaps: stays grey
+                                      : undefined
                             }
                             data-todo={
                                 props.todoSteps.includes(i + 1) || undefined
@@ -716,135 +747,148 @@ export default function SideBar(props: SideBarProps) {
                                 />
                             )}
 
-                            <div
-                                className={
-                                    needs("propertySize")
-                                        ? `${styles.question} ${styles.need}`
-                                        : styles.question
-                                }
-                                data-need={needs("propertySize") || undefined}
-                            >
-                                <span className={styles.label}>
-                                    Property size
-                                    {ast("propertySize")}
-                                    <Tip
-                                        text={TIPS.propertySize}
-                                        label="Property size"
-                                    />
-                                </span>
-                                <div className={styles.options}>
-                                    <button
-                                        type="button"
-                                        aria-pressed={
-                                            props.propertyOver2Hectares ===
-                                            false
-                                        }
-                                        onClick={() =>
-                                            props.setPropertyOver2Hectares(
-                                                false,
-                                            )
-                                        }
-                                    >
-                                        Under 2 hectares
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-pressed={
-                                            props.propertyOver2Hectares === true
-                                        }
-                                        onClick={() =>
-                                            props.setPropertyOver2Hectares(true)
-                                        }
-                                    >
-                                        2 hectares or more
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div
-                                className={
-                                    needs("replacing") &&
-                                        replacingFireplace !== true
-                                        ? `${styles.question} ${styles.need}`
-                                        : styles.question
-                                }
-                                data-need={
-                                    (needs("replacing") &&
-                                        replacingFireplace !== true) ||
-                                    undefined
-                                }
-                            >
-                                <span className={styles.label}>
-                                    Replacing an existing fireplace?
-                                    {ast("replacing")}
-                                </span>
-                                <div className={styles.options}>
-                                    <button
-                                        type="button"
-                                        aria-pressed={
-                                            replacingFireplace === true
-                                        }
-                                        onClick={() =>
-                                            handleReplacingFireplace(true)
-                                        }
-                                    >
-                                        Yes
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-pressed={
-                                            replacingFireplace === false
-                                        }
-                                        onClick={() =>
-                                            handleReplacingFireplace(false)
-                                        }
-                                    >
-                                        No
-                                    </button>
-                                </div>
-
-                                {/* Follow-up: only when replacing a fireplace */}
-                                {replacingFireplace === true && (
-                                    <div
-                                        className={
-                                            needs("replacing")
-                                                ? `${styles.question} ${styles.followUp} ${styles.need}`
-                                                : `${styles.question} ${styles.followUp}`
-                                        }
-                                        data-need={
-                                            needs("replacing") || undefined
-                                        }
-                                    >
-                                        <span className={styles.label}>
-                                            What kind of fireplace are you
-                                            replacing?
-                                            {ast("replacing")}
-                                        </span>
-                                        <div className={styles.options}>
-                                            {(
-                                                [
-                                                    "wood",
-                                                    "gas",
-                                                    "electric",
-                                                ] as const
-                                            ).map((fire) => (
-                                                <button
-                                                    key={fire}
-                                                    type="button"
-                                                    aria-pressed={
-                                                        currentFire === fire
-                                                    }
-                                                    onClick={() =>
-                                                        handleCurrentFire(fire)
-                                                    }
-                                                >
-                                                    {FUEL_NAMES[fire]}
-                                                </button>
-                                            ))}
-                                        </div>
+                            {/* Property size: only in New Zealand, where the 2-hectare exemption is a rule */}
+                            {country === "NZ" && (
+                                <div
+                                    className={
+                                        needs("propertySize")
+                                            ? `${styles.question} ${styles.need}`
+                                            : styles.question
+                                    }
+                                    data-need={
+                                        needs("propertySize") || undefined
+                                    }
+                                >
+                                    <span className={styles.label}>
+                                        Property size
+                                        {ast("propertySize")}
+                                        <Tip
+                                            text={TIPS.propertySize}
+                                            label="Property size"
+                                        />
+                                    </span>
+                                    <div className={styles.options}>
+                                        <button
+                                            type="button"
+                                            aria-pressed={
+                                                props.propertyOver2Hectares ===
+                                                false
+                                            }
+                                            onClick={() =>
+                                                props.setPropertyOver2Hectares(
+                                                    false,
+                                                )
+                                            }
+                                        >
+                                            Under 2 hectares
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={
+                                                props.propertyOver2Hectares ===
+                                                true
+                                            }
+                                            onClick={() =>
+                                                props.setPropertyOver2Hectares(
+                                                    true,
+                                                )
+                                            }
+                                        >
+                                            2 hectares or more
+                                        </button>
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
+
+                            {/* Replacing a fireplace: only in New Zealand, where the rules for replacements apply */}
+                            {country === "NZ" && (
+                                <div
+                                    className={
+                                        needs("replacing") &&
+                                        replacingFireplace !== true
+                                            ? `${styles.question} ${styles.need}`
+                                            : styles.question
+                                    }
+                                    data-need={
+                                        (needs("replacing") &&
+                                            replacingFireplace !== true) ||
+                                        undefined
+                                    }
+                                >
+                                    <span className={styles.label}>
+                                        Replacing an existing fireplace?
+                                        {ast("replacing")}
+                                    </span>
+                                    <div className={styles.options}>
+                                        <button
+                                            type="button"
+                                            aria-pressed={
+                                                replacingFireplace === true
+                                            }
+                                            onClick={() =>
+                                                handleReplacingFireplace(true)
+                                            }
+                                        >
+                                            Yes
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={
+                                                replacingFireplace === false
+                                            }
+                                            onClick={() =>
+                                                handleReplacingFireplace(false)
+                                            }
+                                        >
+                                            No
+                                        </button>
+                                    </div>
+
+                                    {/* Follow-up: only when replacing a fireplace */}
+                                    {replacingFireplace === true && (
+                                        <div
+                                            className={
+                                                needs("replacing")
+                                                    ? `${styles.question} ${styles.followUp} ${styles.need}`
+                                                    : `${styles.question} ${styles.followUp}`
+                                            }
+                                            data-need={
+                                                needs("replacing") || undefined
+                                            }
+                                        >
+                                            <span className={styles.label}>
+                                                What kind of fireplace are you
+                                                replacing?
+                                                {ast("replacing")}
+                                            </span>
+                                            <div className={styles.options}>
+                                                {(
+                                                    [
+                                                        "wood",
+                                                        "gas",
+                                                        "electric",
+                                                    ] as const
+                                                ).map((fire) => (
+                                                    <button
+                                                        key={fire}
+                                                        type="button"
+                                                        aria-pressed={
+                                                            currentFire === fire
+                                                        }
+                                                        onClick={() =>
+                                                            handleCurrentFire(
+                                                                fire,
+                                                            )
+                                                        }
+                                                    >
+                                                        {FUEL_NAMES[fire]}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -912,15 +956,15 @@ export default function SideBar(props: SideBarProps) {
                                                         props.setHeatShare(
                                                             key === "fireplace"
                                                                 ? Number(
-                                                                    e.target
-                                                                        .value,
-                                                                )
+                                                                      e.target
+                                                                          .value,
+                                                                  )
                                                                 : 100 -
-                                                                Number(
-                                                                    e
-                                                                        .target
-                                                                        .value,
-                                                                ),
+                                                                      Number(
+                                                                          e
+                                                                              .target
+                                                                              .value,
+                                                                      ),
                                                         )
                                                     }
                                                 />
@@ -995,8 +1039,8 @@ export default function SideBar(props: SideBarProps) {
                                                 },
                                             })
                                         }
-                                        onPropertyAnswer={() => { }} // step 2 only has heating questions
-                                        onPropertyNumber={() => { }}
+                                        onPropertyAnswer={() => {}} // step 2 only has heating questions
+                                        onPropertyNumber={() => {}}
                                         removeAnswers={props.removeAnswers}
                                         missingIds={nudgeMissing}
                                         required
@@ -1032,8 +1076,10 @@ export default function SideBar(props: SideBarProps) {
                                             isHardFiltering:
                                                 !!question.isHardFiltering,
                                             // Which fires the question applies to (empty: all of them)
-                                            onlyForField: question.onlyForField ?? null,
-                                            onlyForValue: question.onlyForValue ?? null,
+                                            onlyForField:
+                                                question.onlyForField ?? null,
+                                            onlyForValue:
+                                                question.onlyForValue ?? null,
                                             // One entry per chosen option
                                             chosen: options.map((option) => ({
                                                 optionId: option.id,
@@ -1054,21 +1100,23 @@ export default function SideBar(props: SideBarProps) {
                                             isHardFiltering:
                                                 !!question.isHardFiltering,
                                             // Which fires the question applies to (empty: all of them)
-                                            onlyForField: question.onlyForField ?? null,
-                                            onlyForValue: question.onlyForValue ?? null,
+                                            onlyForField:
+                                                question.onlyForField ?? null,
+                                            onlyForValue:
+                                                question.onlyForValue ?? null,
                                             // The typed number as the one chosen value, or nothing if the field is empty
                                             chosen:
                                                 value != null
                                                     ? [
-                                                        {
-                                                            optionId: null, // no button was chosen
-                                                            compareMethod:
-                                                                question.operator, // the operator is on the question, not an option
-                                                            filterValue:
-                                                                value,
-                                                            label: `${value}${question.unit ? " " + question.unit : ""}`,
-                                                        },
-                                                    ]
+                                                          {
+                                                              optionId: null, // no button was chosen
+                                                              compareMethod:
+                                                                  question.operator, // the operator is on the question, not an option
+                                                              filterValue:
+                                                                  value,
+                                                              label: `${value}${question.unit ? " " + question.unit : ""}`,
+                                                          },
+                                                      ]
                                                     : [],
                                         },
                                     })

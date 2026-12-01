@@ -1,6 +1,8 @@
 // The line icons from the mockup.
 
 const PATHS = {
+    plus: <path d="M12 5v14M5 12h14" />,
+    minus: <path d="M5 12h14" />,
     arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
     arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
     chevronDown: <path d="M6 9l6 6 6-6" />,

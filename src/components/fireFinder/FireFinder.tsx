@@ -298,6 +298,8 @@ export default function FireFinder(props: FireFinderProps) {
     // "See your N fires" shrinks the filter to a narrow column with the steps; the results get wider.
     // It never collapses by itself. Clicking a step (or the filter icon) opens it there again.
     const [rail, setRail] = useState(false);
+    // Once the filter has been collapsed, it can be minimised again from its header
+    const [railSeen, setRailSeen] = useState(false);
     useEffect(() => {
         document.body.classList.toggle("rail", rail);
     }, [rail]);
@@ -311,6 +313,7 @@ export default function FireFinder(props: FireFinderProps) {
      */
     function railTo(next: boolean) {
         if (next === rail) return;
+        if (next) setRailSeen(true);
         const box = document.querySelector<HTMLElement>("aside[data-filters]");
         const results = document.querySelector<HTMLElement>(
             'section[aria-label="Recommended fires"]',
@@ -326,7 +329,7 @@ export default function FireFinder(props: FireFinderProps) {
         }
 
         const DUR = 450;
-        const EASE = "cubic-bezier(.2,.8,.2,1)";
+        const EASE = "cubic-bezier(.65,0,.35,1)"; // starts and ends gently, as in the mockup
         const b0 = box.getBoundingClientRect();
         const r0 = results.getBoundingClientRect();
 
@@ -470,6 +473,8 @@ export default function FireFinder(props: FireFinderProps) {
                 remindCount={remindCount}
                 closeCount={result.close.length}
                 rail={rail}
+                canCollapse={railSeen}
+                onCollapse={() => railTo(true)}
                 onOpenRail={openRail}
                 onSeeFires={() => {
                     setSeenFires(true);
