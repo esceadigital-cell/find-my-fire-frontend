@@ -118,7 +118,8 @@ $desktop-min: 1100px;
 // An option button that can be chosen (aria-pressed="true" when chosen)
 @mixin option {
     min-height: 44px;
-    padding: 0 14px;
+    padding: 8px 14px;
+    line-height: 1.3;
     border: 1px solid $border;
     border-radius: $radius;
     background: $field;

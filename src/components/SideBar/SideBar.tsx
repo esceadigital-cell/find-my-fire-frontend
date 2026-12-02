@@ -423,7 +423,9 @@ export default function SideBar(props: SideBarProps) {
                     `[data-q], .${styles.question}, .${styles.field}`,
                 ),
             ];
-            const current = blocks.find((b) => b.contains(button));
+            // The innermost question with the button (a follow-up sits inside its parent question)
+            const containing = blocks.filter((b) => b.contains(button));
+            const current = containing[containing.length - 1];
             const next = current && blocks[blocks.indexOf(current) + 1];
             if (!current || !next) return;
             const box = body.getBoundingClientRect();
