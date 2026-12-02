@@ -89,8 +89,8 @@ export default function SideBar(props: SideBarProps) {
     const [askedForCountry, setAskedForCountry] = useState(false);
     // The lookup's message, e.g. "We couldn't find that address in New Zealand"
     const [lookupError, setLookupError] = useState<string | null>(null);
-    // A lookup is running: shows the map's shimmer straight away, before there's a location
-    const [lookingUp, setLookingUp] = useState(false);
+    // A search is running (an address or a postcode, not the pin): the map shimmers until it has moved and loaded
+    const [searching, setSearching] = useState(false);
     // "Replacing an existing fireplace?" and, if yes, "What's your current fire?"
     const [replacingFireplace, setReplacingFireplace] = useState<
         boolean | null
@@ -108,7 +108,7 @@ export default function SideBar(props: SideBarProps) {
         pin?: { lat: number; lng: number },
     ) {
         const id = ++lookupId.current; // this lookup's number
-        setLookingUp(true);
+        if (!pin) setSearching(true); // a dragged pin isn't a search
         setLastStreet(street);
         const params = new URLSearchParams({
             country,
@@ -123,7 +123,7 @@ export default function SideBar(props: SideBarProps) {
         const data = await res.json();
 
         if (id !== lookupId.current) return; // a newer lookup has started since: ignore this answer
-        setLookingUp(false);
+        setSearching(false);
 
         if (!res.ok) {
             setLookupError(data.error ?? "Something went wrong. Try again.");
@@ -792,7 +792,7 @@ export default function SideBar(props: SideBarProps) {
                                     }
                                 />
                             ) : (
-                                lookingUp && country && <MapPlaceholder />
+                                searching && country && <MapPlaceholder />
                             )}
 
                             {/* Property size: only in New Zealand, where the 2-hectare exemption is a rule */}
