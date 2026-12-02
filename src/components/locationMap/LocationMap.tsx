@@ -30,25 +30,24 @@ export default function LocationMap(props: LocationMapProps) {
     const onMove = useRef(props.onMove);
     onMove.current = props.onMove;
 
-    // ---------- Loading a new place: the big shimmer ----------
-    // A shimmering placeholder until the map's tiles have loaded, when the map shows a new place (a new postcode or address).
-    // It always shows for at least 1 second, so a fast load doesn't look like a flicker.
-    // If the tiles never report back (a slow or blocked tile server), it gives up after 8 seconds.
+    // ---------- The first load: the big shimmer ----------
+    // Only until the map has loaded the first time (at least 1 second, so a fast load doesn't flicker).
+    // After that, moving the map never shows it again. If the tiles never answer, it gives up after 8 seconds.
     const [loading, setLoading] = useState(true);
+    const loadedOnce = useRef(false);
     const giveUp = useRef(0);
     const finish = useRef(0);
     const startedAt = useRef(0);
 
     function startLoading() {
-        if (quiet.current) return; // the pin was dragged: no big shimmer for that
-        setLoading(true);
+        if (loadedOnce.current) return; // only the first time
         startedAt.current = performance.now();
         window.clearTimeout(finish.current);
         window.clearTimeout(giveUp.current);
-        giveUp.current = window.setTimeout(() => setLoading(false), 8000);
+        giveUp.current = window.setTimeout(stopLoading, 8000);
     }
     function doneLoading() {
-        if (quiet.current) return;
+        if (loadedOnce.current) return;
         window.clearTimeout(giveUp.current);
         // Wait for the rest of the 1 second, if the tiles were faster than that
         const left = Math.max(
@@ -56,20 +55,20 @@ export default function LocationMap(props: LocationMapProps) {
             1000 - (performance.now() - startedAt.current),
         );
         window.clearTimeout(finish.current);
-        finish.current = window.setTimeout(() => setLoading(false), left);
+        finish.current = window.setTimeout(stopLoading, left);
+    }
+    function stopLoading() {
+        loadedOnce.current = true;
+        setLoading(false);
     }
 
     // ---------- Dragging the pin: a small "Checking the new spot…" label ----------
     // While the dragged spot is checked, a small label shimmers in the corner, and the map stays usable.
     // The map moving to the pin afterwards doesn't count as a new place, so it gets no big shimmer.
     const [checking, setChecking] = useState(false);
-    const quiet = useRef(false); // true from a drag until the map shows a new place again
-    const pinAt = useRef<{ lat: number; lng: number } | null>(null);
 
     async function onDragEnd() {
         const position = marker.current!.getLatLng();
-        quiet.current = true;
-        pinAt.current = { lat: position.lat, lng: position.lng };
         setChecking(true);
         const started = performance.now();
         try {
@@ -125,11 +124,6 @@ export default function LocationMap(props: LocationMapProps) {
     // When the position or the zones change: move the pin and redraw the zones
     useEffect(() => {
         if (!map.current || !marker.current) return;
-        const fromPin =
-            pinAt.current &&
-            Math.abs(pinAt.current.lat - props.lat) < 1e-9 &&
-            Math.abs(pinAt.current.lng - props.lng) < 1e-9;
-        if (!fromPin) quiet.current = false; // a new postcode or address: a new place
         marker.current.setLatLng([props.lat, props.lng]);
         map.current.setView([props.lat, props.lng], map.current.getZoom());
         import("leaflet").then(drawZones);
@@ -177,6 +171,18 @@ export default function LocationMap(props: LocationMapProps) {
             <figcaption className={styles.caption}>
                 <span>{props.caption}</span>
                 <span className={styles.credit}>{TILES_CREDIT}</span>
+            </figcaption>
+        </figure>
+    );
+}
+
+/** The map's place while the first lookup runs: the same shimmer, so it starts straight away */
+export function MapPlaceholder() {
+    return (
+        <figure className={`${styles.map} ${styles.loading}`} aria-busy="true">
+            <div className={styles.canvas} />
+            <figcaption className={styles.caption}>
+                <span>&nbsp;</span>
             </figcaption>
         </figure>
     );
