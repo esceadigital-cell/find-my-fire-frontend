@@ -785,6 +785,7 @@ export default function SideBar(props: SideBarProps) {
                                     lng={props.location.lng}
                                     zones={props.location.nearby}
                                     caption={mapCaption(props.location)}
+                                    searching={searching}
                                     onMove={(lat, lng) =>
                                         lookUp(
                                             country,
