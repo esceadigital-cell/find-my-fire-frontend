@@ -74,7 +74,8 @@ export async function getHeatDemandQuestions(): Promise<HeatingQuestion[]> {
             `&filters[dependsOn][documentId][$null]=true` +
             `&sort=order:asc&pagination[pageSize]=100` +
             `&populate[options]=true` +
-            `&populate[followUps][populate][options]=true`,
+            `&populate[followUps][populate][options]=true` +
+            `&populate[followUps][sort][0]=order:asc`,
     );
 }
 
@@ -82,14 +83,17 @@ export async function getHeatDemandQuestions(): Promise<HeatingQuestion[]> {
 export async function getQuestionCategories() {
     return strapi(
         `question-categories?sort=order:asc&pagination[pageSize]=100` +
-            // Heating questions, sorted, with their options and follow-ups
+            // Heating questions, sorted, with their options and follow-ups (sorted too)
             `&populate[heatingQuestions][sort][0]=order:asc` +
             `&populate[heatingQuestions][populate][options]=true` +
+            `&populate[heatingQuestions][populate][followUps][sort][0]=order:asc` +
             `&populate[heatingQuestions][populate][followUps][populate][options]=true` +
             // Property questions, the same, plus the follow-ups' own follow-ups (e.g. piped gas → LPG)
             `&populate[propertyQuestions][sort][0]=order:asc` +
             `&populate[propertyQuestions][populate][options]=true` +
+            `&populate[propertyQuestions][populate][followUps][sort][0]=order:asc` +
             `&populate[propertyQuestions][populate][followUps][populate][options]=true` +
+            `&populate[propertyQuestions][populate][followUps][populate][followUps][sort][0]=order:asc` +
             `&populate[propertyQuestions][populate][followUps][populate][followUps][populate][options]=true` +
             // Which countries each property question applies to (empty: all), at every level
             `&populate[propertyQuestions][populate][markets][fields][0]=code` +

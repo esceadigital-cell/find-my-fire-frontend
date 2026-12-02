@@ -43,9 +43,8 @@ export default function FireFinder(props: FireFinderProps) {
     const allProducts = props.products;
     console.log("All products: ", allProducts);
 
-    function updateLocationData(data: LocationData) {
+    function updateLocationData(data: LocationData | null) {
         setLocationData(data);
-        console.log("location data: ", data);
     }
     function updateHeatingAnswers(answers: HeatingAnswers) {
         setHeatingAnswers((prev) => ({

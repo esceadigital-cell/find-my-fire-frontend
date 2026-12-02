@@ -16,10 +16,11 @@ import { FUEL_NAMES } from "@/lib/display";
 import { isRequiredStep, missingInStep, unansweredIn } from "@/lib/progress";
 import Tip from "../tip/Tip";
 import { TIPS, shareHelp } from "@/lib/tips";
+import { useAddressfinder } from "@/lib/useAddressFinder";
 
 interface SideBarProps {
     questionCategories: QuestionCategory[];
-    updateLocationData: (data: LocationData) => void;
+    updateLocationData: (data: LocationData | null) => void;
     updatePropertyAnswers: (answers: PropertyAnswers) => void;
     updateHeatingAnswers: (answers: HeatingAnswers) => void;
     setM2ToHeat: (m2: number | null) => void;
@@ -96,12 +97,15 @@ export default function SideBar(props: SideBarProps) {
         "wood" | "gas" | "electric" | null
     >(null);
 
+    const lookupId = useRef(0);
+
     async function lookUp(
         country: string,
         postcode: string,
         street: string,
         pin?: { lat: number; lng: number },
     ) {
+        const id = ++lookupId.current; // this lookup's number
         setLastStreet(street);
         const params = new URLSearchParams({
             country,
@@ -114,6 +118,9 @@ export default function SideBar(props: SideBarProps) {
         }
         const res = await fetch(`/api/location?${params}`);
         const data = await res.json();
+
+        if (id !== lookupId.current) return; // a newer lookup has started since: ignore this answer
+
         if (!res.ok) {
             setLookupError(data.error ?? "Something went wrong. Try again.");
             return;
@@ -138,6 +145,7 @@ export default function SideBar(props: SideBarProps) {
         const input = e.target.value.replace(/\D/g, "").slice(0, 4); // only digits, max 4
         setPostcode(input);
         setLookupError(null);
+        if (!country && input) setAskedForCountry(true); // typing without a country: say so straight away
 
         // A postcode typed by hand replaces the address: it no longer matches
         if (street) {
@@ -157,8 +165,11 @@ export default function SideBar(props: SideBarProps) {
     function handleCountryChange(country: "AU" | "NZ") {
         setCountry(country);
         setLastStreet(""); // so the address is looked up again in the new country
-        if (street.trim()) lookUp(country, "", street.trim());
-        else if (postcode.length === 4) lookUp(country, postcode, "");
+        props.updateLocationData(null); // the old place belongs to the other country: map, zone and rules go
+        if (street.trim()) {
+            setPostcode(""); // it came from the old address, so it's no longer right either
+            lookUp(country, "", street.trim());
+        } else if (postcode.length === 4) lookUp(country, postcode, "");
     }
 
     // Replacing a fireplace? No: not replacing a wood burner. Yes: it depends on the current fire,
@@ -215,8 +226,8 @@ export default function SideBar(props: SideBarProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [country]);
     const stepTitles = [
-        "Location",
-        "The room",
+        "Where you live",
+        "Heating the room",
         ...props.questionCategories.map((c) => c.name),
     ];
 
@@ -250,6 +261,27 @@ export default function SideBar(props: SideBarProps) {
         nudge && nudge.step === stepIndex ? missing(nudge.step) : [];
     const needs = (key: string) => nudgeMissing.includes(key);
     const box = useRef<HTMLElement>(null);
+
+    // Addressfinder: suggestions while typing. A chosen address gives the exact point and postcode,
+    // which go to the same lookup as a dragged pin. The field is kept as state (not a ref), so the
+    // widget is attached again whenever the field is replaced, e.g. after going to step 2 and back.
+    const [addressInput, setAddressInput] = useState<HTMLInputElement | null>(
+        null,
+    );
+    useAddressfinder(
+        addressInput,
+        country,
+        ({ fullAddress, postcode, lat, lng }) => {
+            if (!country) return;
+            setStreet(fullAddress);
+            setPostcode(postcode);
+            // One tick later, so it starts after the field's own Enter/blur lookup, and wins as the newest
+            window.setTimeout(
+                () => lookUp(country, postcode, fullAddress, { lat, lng }),
+                0,
+            );
+        },
+    );
 
     // ---------- Skipped questions ----------
     // A step is "done" when every question in it is answered, optional ones too.
@@ -676,11 +708,15 @@ export default function SideBar(props: SideBarProps) {
                                     </p>
                                 )}
                                 <input
+                                    ref={setAddressInput}
                                     type="text"
-                                    autoComplete="street-address"
+                                    autoComplete="off"
                                     placeholder="12 Riccarton Road, Christchurch"
                                     value={street}
-                                    onChange={(e) => setStreet(e.target.value)}
+                                    onChange={(e) => {
+                                        setStreet(e.target.value);
+                                        if (!country) setAskedForCountry(true); // typing without a country: say so straight away
+                                    }}
                                     onBlur={handleStreetDone}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
@@ -896,9 +932,12 @@ export default function SideBar(props: SideBarProps) {
                     {stepIndex === 2 && (
                         <div className={styles.stepBody}>
                             {/* "What should heat your room?": two linked bars that always add up to 100% */}
-                            <div className={styles.question} data-q>
+                            <div
+                                className={`${styles.question} ${styles.shareCard}`}
+                                data-q
+                            >
                                 <span className={styles.label}>
-                                    What should heat your room?
+                                    What should be your main source of heat?
                                     {ast("share")}
                                     <Tip
                                         text={TIPS.share}
@@ -998,7 +1037,8 @@ export default function SideBar(props: SideBarProps) {
                                         data-need={needs("room") || undefined}
                                     >
                                         <span className={styles.label}>
-                                            Area (m²)
+                                            How big is the space it needs to
+                                            heat? (m²)
                                             {ast("room")}
                                             <Tip
                                                 text={TIPS.area}

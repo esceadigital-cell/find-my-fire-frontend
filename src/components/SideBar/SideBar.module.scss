@@ -790,12 +790,31 @@
     }
 }
 
-
 // The header's "−": minimise the filter again (tablet and desktop; phones have their own sheet)
 .collapseButton {
     margin-left: auto;
 
     @include phone {
         display: none;
+    }
+}
+
+// Step 2's "What should heat your room?" sits in a white card (as in the mockup).
+// Inside it the colours swap: the track is grey and the thumb's ring white, so both match what's behind them
+.shareCard {
+    background: $field;
+    padding: 14px 14px 12px;
+    border-radius: $radius;
+    box-shadow: 0 1px 3px rgba(20, 20, 20, 0.08);
+
+    .barTrack::before {
+        background: $panel;
+    }
+
+    .barInput::-webkit-slider-thumb {
+        box-shadow: 0 0 0 3px $field;
+    }
+    .barInput::-moz-range-thumb {
+        box-shadow: 0 0 0 3px $field;
     }
 }
