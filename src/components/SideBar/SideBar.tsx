@@ -493,12 +493,16 @@ export default function SideBar(props: SideBarProps) {
                 data-filters
                 onClick={() => props.onOpenRail(stepIndex)}
             >
+                {/* The filter icon on the left, + on the right. The whole box opens the filter, so this only labels it */}
                 <button
                     type="button"
-                    className={styles.railOpen}
+                    className={styles.railHead}
                     aria-label="Open the filter"
                 >
-                    <Icon name="plus" />
+                    <Icon name="sliders" />
+                    <span className={styles.railToggle} aria-hidden="true">
+                        <Icon name="plus" />
+                    </span>
                 </button>
                 <ol className={styles.railSteps}>
                     {stepTitles.map((title, i) => (
@@ -559,7 +563,7 @@ export default function SideBar(props: SideBarProps) {
                     {props.canCollapse && (
                         <button
                             type="button"
-                            className={`${styles.ib} ${styles.collapseButton}`}
+                            className={styles.collapseButton}
                             aria-label="Minimise the filter"
                             onClick={props.onCollapse}
                         >

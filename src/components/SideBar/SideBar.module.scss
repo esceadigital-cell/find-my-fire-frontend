@@ -601,18 +601,25 @@
     }
 }
 
-.railOpen {
-    display: inline-flex;
+// The collapsed filter's top row: the filter icon on the left, + on the right
+.railHead {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    margin-bottom: 8px;
-    padding: 0;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 0 8px;
     border: 0;
     background: none;
     color: $ink;
     cursor: pointer;
+
+    &:hover {
+        opacity: 0.7;
+    }
+}
+
+.railToggle {
+    display: inline-flex;
 }
 
 .railSteps {
@@ -791,8 +798,23 @@
 }
 
 // The header's "−": minimise the filter again (tablet and desktop; phones have their own sheet)
+// The open filter's "−": just the icon, at the right of the header (tablet and desktop)
 .collapseButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
     margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    cursor: pointer;
+
+    &:hover {
+        opacity: 0.7;
+    }
 
     @include phone {
         display: none;
