@@ -106,9 +106,10 @@ export default function SideBar(props: SideBarProps) {
         postcode: string,
         street: string,
         pin?: { lat: number; lng: number },
+        fromPin = false, // true only when the user dragged the pin (no big shimmer for that)
     ) {
         const id = ++lookupId.current; // this lookup's number
-        if (!pin) setSearching(true); // a dragged pin isn't a search
+        if (!fromPin) setSearching(true); // a dragged pin isn't a search
         setLastStreet(street);
         const params = new URLSearchParams({
             country,
@@ -785,10 +786,16 @@ export default function SideBar(props: SideBarProps) {
                                     zones={props.location.nearby}
                                     caption={mapCaption(props.location)}
                                     onMove={(lat, lng) =>
-                                        lookUp(country, postcode, street, {
-                                            lat,
-                                            lng,
-                                        })
+                                        lookUp(
+                                            country,
+                                            postcode,
+                                            street,
+                                            {
+                                                lat,
+                                                lng,
+                                            },
+                                            true,
+                                        )
                                     }
                                 />
                             ) : (
