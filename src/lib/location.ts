@@ -43,7 +43,7 @@ function pointInGeometry(point: Point, geometry: Geometry) {
 /** The air shed the point is in, or null. */
 export function findAirShed(lat: number, lng: number, airSheds: AirShed[]) {
     for (const airShed of airSheds) {
-        if (airShed.geometry && pointInGeometry([lng, lat], airShed.geometry))
+        if (airShed.geometry && pointInGeometry([lng, lat], airShed.geometry)) //AI
             return airShed;
     }
     return null;

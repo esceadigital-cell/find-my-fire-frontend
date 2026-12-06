@@ -65,7 +65,7 @@ export async function GET(request: Request) {
         return Response.json({ error: "Enter a postcode" }, { status: 400 });
     }
 
-    // 3. Fetch what's needed from Strapi (at the same time)
+    // 3. Fetch what's needed from Strapi
     const [found, airSheds, anchors, zones] = await Promise.all([
         getPostcode(postcode, country),
         getAirSheds(),
@@ -86,18 +86,18 @@ export async function GET(request: Request) {
     const lng = point?.lng ?? found.lng;
     const precise = point !== null;
 
-    // 4. The climate zone, from the postcode
-    const anchor = nearestAnchor(found.lat, found.lng, anchors); //AI
+    // 5. The climate zone
+    const anchor = nearestAnchor(lat, lng, anchors); //AI
     const climateZone = anchor
         ? zoneForTemperature(anchor.julyMinC, zones)
-        : null; //AI
+        : null;
 
-    // 5. The rule: the air shed's if the point is in one, otherwise the region's
-    const airShed = findAirShed(lat, lng, airSheds); //AI
+    // 6. The rule: the air shed's if the point is in one, otherwise the region's
+    const airShed = findAirShed(lat, lng, airSheds);
     const ruleProfile =
         airShed?.rule_profile ?? found.region?.rule_profile ?? null;
 
-    // 6. Send back only what the browser needs
+    // 7. Send back only what the browser needs
     return Response.json({
         country,
         postcode,
@@ -109,9 +109,10 @@ export async function GET(request: Request) {
         airShed: airShed?.name ?? null,
         climateZone,
         ruleProfile,
-        nearby: nearbyAirSheds(lat, lng, airSheds).map((a) => ({
+        nearby: nearbyAirSheds(lat, lng, airSheds).map((a) => ({ //AI
             name: a.name,
             geometry: a.geometry!,
         })),
     });
 }
+
