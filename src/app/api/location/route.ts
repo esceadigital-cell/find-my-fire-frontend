@@ -92,10 +92,11 @@ export async function GET(request: Request) {
         ? zoneForTemperature(anchor.julyMinC, zones)
         : null;
 
-    // 6. The rule: the air shed's if the point is in one, otherwise the region's
+    // 6. The rules at the point: the air shed's (if it's in one) and the region's. filterFires picks the one that applies
     const airShed = findAirShed(lat, lng, airSheds);
-    const ruleProfile =
-        airShed?.rule_profile ?? found.region?.rule_profile ?? null;
+    // Both rules are sent: filterFires decides which one applies (the air shed's first, if it fits the property size)
+    const airShedRule = airShed?.rule_profile ?? null;
+    const regionRule = found.region?.rule_profile ?? null;
 
     // 7. Send back only what the browser needs
     return Response.json({
@@ -108,7 +109,8 @@ export async function GET(request: Request) {
         region: found.region?.name ?? null,
         airShed: airShed?.name ?? null,
         climateZone,
-        ruleProfile,
+        airShedRule,
+        regionRule,
         nearby: nearbyAirSheds(lat, lng, airSheds).map((a) => ({ //AI
             name: a.name,
             geometry: a.geometry!,

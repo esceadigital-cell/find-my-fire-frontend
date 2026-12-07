@@ -81,7 +81,8 @@ export default function FireFinder(props: FireFinderProps) {
                 m2ToHeat,
                 heatShare,
                 climateZone: locationData?.climateZone ?? null,
-                ruleProfile: locationData?.ruleProfile ?? null,
+                airShedRule: locationData?.airShedRule ?? null,
+                regionRule: locationData?.regionRule ?? null,
                 propertyOver2Hectares,
                 replacingExistingWoodBurner,
                 heatingAnswers,
@@ -278,16 +279,16 @@ export default function FireFinder(props: FireFinderProps) {
     const left =
         remindCount > 0
             ? stepsWithUnanswered({
-                  location: locationData,
-                  m2ToHeat,
-                  propertyOver2Hectares,
-                  replacingExistingWoodBurner,
-                  heatingAnswers,
-                  propertyAnswers,
-                  questionCategories: questionCategories,
-                  heatShare,
-                  heatDemandQuestions: props.heatDemandQuestions,
-              })
+                location: locationData,
+                m2ToHeat,
+                propertyOver2Hectares,
+                replacingExistingWoodBurner,
+                heatingAnswers,
+                propertyAnswers,
+                questionCategories: questionCategories,
+                heatShare,
+                heatDemandQuestions: props.heatDemandQuestions,
+            })
             : [];
     const barNote = left.length
         ? `Answer ${stepList(left)} for better recommendations`

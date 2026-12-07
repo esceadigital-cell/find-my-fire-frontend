@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import styles from "./RuleDialog.module.scss";
-import { LocationData } from "@/types";
+import { LocationData, RuleProfile } from "@/types";
 import { useDialog } from "@/lib/dialog";
 import Icon, { RuleIcon } from "../icon/Icon";
 import LocationMap from "../locationMap/LocationMap";
@@ -10,6 +10,8 @@ import LocationMap from "../locationMap/LocationMap";
 interface RuleDialogProps {
     location: LocationData;
     onClose: () => void;
+    /** the rule that applies (from filterFires): the air shed's, the region's, or none */
+    rule: RuleProfile | null;
 }
 
 /** The pop-up behind "Read the rule": where the address is, and what the rule says. */
@@ -18,11 +20,15 @@ export default function RuleDialog(props: RuleDialogProps) {
     useDialog(panel, props.onClose);
 
     const location = props.location;
-    const rule = location.ruleProfile;
-    const title =
-        location.airShed ??
-        (location.region ? `${location.region} rules` : "Local rules");
-    const where = location.airShed
+    const rule = props.rule;
+    // The title is the air shed only if its rule is the one that applies
+    const fromAirShed = rule !== null && rule === location.airShedRule;
+    const title = fromAirShed
+        ? location.airShed
+        : location.region
+            ? `${location.region} rules`
+            : "Local rules";
+    const where = fromAirShed
         ? location.precise
             ? " · inside the zone"
             : " · the postcode’s centre is inside the zone"

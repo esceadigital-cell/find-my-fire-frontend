@@ -26,7 +26,8 @@ export type LocationData = {
     region: string | null;
     airShed: string | null;
     climateZone: ClimateZone | null;
-    ruleProfile: RuleProfile | null;
+    airShedRule: RuleProfile | null;
+    regionRule: RuleProfile | null;
     nearby: { name: string; geometry: Geometry }[];
 };
 

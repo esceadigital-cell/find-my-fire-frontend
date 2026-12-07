@@ -337,7 +337,7 @@ export default function Results(props: ResultsProps) {
                     compared={compared}
                     result={props.result}
                     m2ToHeat={props.m2ToHeat}
-                    ruleProfile={props.location?.ruleProfile ?? null}
+                    ruleProfile={props.result.ruleProfile}
                     onRemove={removeCompare}
                     onClose={() => setCompareOpen(false)}
                 />
@@ -346,6 +346,7 @@ export default function Results(props: ResultsProps) {
                 <RuleDialog
                     location={props.location}
                     onClose={() => setRuleOpen(false)}
+                    rule={props.result.ruleProfile}
                 />
             )}
             {linksFor && (

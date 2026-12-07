@@ -20,10 +20,14 @@ export default function NeedsSummary(props: NeedsSummaryProps) {
     const kw = props.result.kwNeeded;
     const ready = kw !== null;
 
-    // The rules that apply at the address: the air shed's if it's in one, otherwise the region's
-    const ruleName =
-        location?.airShed ??
-        (location?.region ? `${location.region} rules apply` : null);
+    // The rule that applies (chosen by filterFires): the air shed's name if it's that one, otherwise the region's
+    const rule = props.result.ruleProfile;
+    const fromAirShed = rule !== null && rule === location?.airShedRule;
+    const ruleName = fromAirShed
+        ? location?.airShed ?? null
+        : location?.region
+            ? `${location.region} rules apply`
+            : null;
 
     // 0 kW means the fire is just for looks (0 % in step 2): no heat need, and the room size doesn't matter
     const forLooks = kw === 0;

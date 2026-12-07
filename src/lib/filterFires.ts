@@ -13,7 +13,8 @@ type FilterInput = {
     country: "NZ" | "AU" | null;
     m2ToHeat: number | null;
     climateZone: ClimateZone | null;
-    ruleProfile: RuleProfile | null;
+    airShedRule: RuleProfile | null;
+    regionRule: RuleProfile | null;
     propertyOver2Hectares: boolean | null;
     replacingExistingWoodBurner: boolean | null;
     heatingAnswers: HeatingAnswers;
@@ -36,9 +37,26 @@ export type FilterResult = {
     best: Match[]; // every answer met, and enough heat
     close: Match[]; // every answer met, but up to 1.1 kW short of the heat need
     more: Match[]; // a soft-filtering answer missed (enough heat, or up to 1.1 kW short)
+    ruleProfile: RuleProfile | null; // the rule that applies at the address
 };
 
 export function filterFires(input: FilterInput): FilterResult {
+
+    // Rule profile: the air shed's rule if there is one and it applies for the property size,
+    // otherwise the region's (if it applies). Without an air shed rule, the region's is checked directly.
+    const appliesToSize = (rule: RuleProfile) =>
+        !rule.propertySize ||
+        rule.propertySize === "all" ||
+        (rule.propertySize === "over 2ha") ===
+        (input.propertyOver2Hectares === true);
+
+    let ruleProfile: RuleProfile | null = null;
+    if (input.airShedRule && appliesToSize(input.airShedRule)) {
+        ruleProfile = input.airShedRule;
+    } else if (input.regionRule && appliesToSize(input.regionRule)) {
+        ruleProfile = input.regionRule;
+    }
+
     // Without a country, a room size and a climate zone, there's nothing to calculate yet
     if (
         !input.country ||
@@ -50,6 +68,7 @@ export function filterFires(input: FilterInput): FilterResult {
             best: [],
             close: [],
             more: [],
+            ruleProfile,
         };
     }
 
@@ -71,7 +90,7 @@ export function filterFires(input: FilterInput): FilterResult {
     const kwNeededRoundedUp = Math.ceil(kwNeeded * 10 - 1e-9) / 10;
 
     //Rule profile
-    let ruleProfile: RuleProfile | null = input.ruleProfile;
+    /*let ruleProfile: RuleProfile | null = input.ruleProfile;
 
     if (
         ruleProfile &&
@@ -81,7 +100,7 @@ export function filterFires(input: FilterInput): FilterResult {
         const isOver2Hectares = input.propertyOver2Hectares === true;
         const ruleIsForOver2Hectares = ruleProfile.propertySize === "over 2ha";
         if (isOver2Hectares !== ruleIsForOver2Hectares) ruleProfile = null; // the rule does not apply for this property size
-    }
+    }*/
 
     // Some areas only allow a wood fire that replaces an existing one
     const onlyReplacements =
@@ -183,6 +202,7 @@ export function filterFires(input: FilterInput): FilterResult {
         best,
         close,
         more,
+        ruleProfile
     };
 }
 
