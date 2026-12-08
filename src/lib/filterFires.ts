@@ -121,14 +121,14 @@ export function filterFires(input: FilterInput): FilterResult {
 
     const hardFilteringAnswers = activeAnswers.filter(
         (answer) => answer.isHardFiltering,
-    ); // don't match: removed completely
+    );
     const softFilteringAnswers = activeAnswers.filter(
         (answer) => !answer.isHardFiltering,
-    ); // don't match: moved down to "You might love these too"
+    );
 
     const best: Match[] = [];
-    const more: Match[] = [];
     const close: Match[] = [];
+    const more: Match[] = [];
 
     // The lowest output still shown: the need minus 1.1 kW (no lower limit when the fire is just for looks)
     const lowestKw =
@@ -162,9 +162,10 @@ export function filterFires(input: FilterInput): FilterResult {
         if (failsHardFilter) continue;
 
         // Soft filtering: how many it doesn't match (any miss moves it down)
-        const missCount = softFilteringAnswers.filter(
-            (answer) => !matches(product, answer),
-        ).length;
+        let missCount = 0;
+        for (const answer of softFilteringAnswers) {
+            if (!matches(product, answer)) missCount++;
+        }
 
         // How far below the need the fire is (0 when it's enough)
         const kwShort = Math.max(
@@ -172,6 +173,7 @@ export function filterFires(input: FilterInput): FilterResult {
             Math.round((kwNeededRoundedUp - (product.maxOutputKw ?? 0)) * 10) /
             10,
         );
+
         const match = { product, missCount, kwShort };
 
         if (missCount > 0)
