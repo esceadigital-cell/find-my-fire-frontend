@@ -1,5 +1,7 @@
 import {
     ClimateZone,
+    CurrentBurner,
+    InstalledAfterYear,
     HeatingAnswers,
     Operator,
     Product,
@@ -17,6 +19,8 @@ type FilterInput = {
     regionRule: RuleProfile | null;
     propertyOver2Hectares: boolean | null;
     replacingExistingWoodBurner: boolean | null;
+    currentBurner: CurrentBurner | null; // only asked when the rule has allowLebWhenReplacingLeb
+    currentBurnerAfterYear: InstalledAfterYear | null; // only asked when the rule has replacedInstalledAfter
     heatingAnswers: HeatingAnswers;
     propertyAnswers: PropertyAnswers;
     /** how much of the room the fire is to heat, 0–100 %. At 0 the fire is only for looks */
@@ -40,22 +44,44 @@ export type FilterResult = {
     ruleProfile: RuleProfile | null; // the rule that applies at the address
 };
 
-export function filterFires(input: FilterInput): FilterResult {
-
-    // Rule profile: the air shed's rule if there is one and it applies for the property size,
-    // otherwise the region's (if it applies). Without an air shed rule, the region's is checked directly.
+/**
+ * The rule profile that applies: the air shed's rule if there is one and it applies for the property size,
+ * otherwise the region's (if it applies). Without an air shed rule, the region's is checked directly.
+ * Also used by the sidebar, to know which replacement questions to ask.
+ */
+export function pickRuleProfile(
+    airShedRule: RuleProfile | null,
+    regionRule: RuleProfile | null,
+    propertyOver2Hectares: boolean | null,
+): RuleProfile | null {
     const appliesToSize = (rule: RuleProfile) =>
         !rule.propertySize ||
         rule.propertySize === "all" ||
-        (rule.propertySize === "over 2ha") ===
-        (input.propertyOver2Hectares === true);
+        (rule.propertySize === "over 2ha") === (propertyOver2Hectares === true);
 
-    let ruleProfile: RuleProfile | null = null;
-    if (input.airShedRule && appliesToSize(input.airShedRule)) {
-        ruleProfile = input.airShedRule;
-    } else if (input.regionRule && appliesToSize(input.regionRule)) {
-        ruleProfile = input.regionRule;
-    }
+    if (airShedRule && appliesToSize(airShedRule)) return airShedRule;
+    if (regionRule && appliesToSize(regionRule)) return regionRule;
+    return null;
+}
+
+/** Does the rule care whether an existing wood burner is being replaced? Otherwise the question isn't asked */
+export function caresAboutReplacement(rule: RuleProfile | null) {
+    return (
+        rule?.installation === "replacement only" ||
+        rule?.installation === "no new build" ||
+        !!rule?.allowLebWhenReplacingLeb ||
+        !!rule?.replacedInstalledAfter
+    );
+}
+
+export function filterFires(input: FilterInput): FilterResult {
+
+    // Rule profile: the air shed's rule if it applies for the property size, otherwise the region's (see pickRuleProfile)
+    const ruleProfile = pickRuleProfile(
+        input.airShedRule,
+        input.regionRule,
+        input.propertyOver2Hectares,
+    );
 
     // Without a country, a room size and a climate zone, there's nothing to calculate yet
     if (
@@ -106,8 +132,21 @@ export function filterFires(input: FilterInput): FilterResult {
     const onlyReplacements =
         ruleProfile?.installation === "replacement only" ||
         ruleProfile?.installation === "no new build";
-    const woodBlocked =
-        onlyReplacements && input.replacingExistingWoodBurner !== true;
+    // A wood burner installed before the rule's year doesn't count as a replacement (Nelson). "Not sure" doesn't count either
+    const isReplacement =
+        input.replacingExistingWoodBurner === true &&
+        (!ruleProfile?.replacedInstalledAfter ||
+            input.currentBurnerAfterYear === "yes");
+    const woodBlocked = onlyReplacements && !isReplacement;
+
+    // Replacing an LEB can lift the ULEB requirement, so LEBs are allowed too (Nelson). "Not sure" keeps it
+    const ulebRequired =
+        !!ruleProfile?.requireUleb &&
+        !(
+            isReplacement &&
+            ruleProfile.allowLebWhenReplacingLeb &&
+            input.currentBurner === "leb"
+        );
 
     // Property answers: leave out the ones that don't filter, then split them into requirements and preferences
     const activeAnswers = Object.values(input.propertyAnswers).filter(
@@ -148,7 +187,7 @@ export function filterFires(input: FilterInput): FilterResult {
         //Rule profile (only wood fires have rules)
         if (product.fuelType === "wood") {
             if (woodBlocked) continue; // this area only allows a wood fire that replaces an existing one
-            if (ruleProfile && !meetsRule(product, ruleProfile)) continue;
+            if (ruleProfile && !meetsRule(product, ruleProfile, ulebRequired)) continue;
         }
 
         // Hard filtering: one miss removes the fire
@@ -278,13 +317,14 @@ function matchesOption(
 }
 
 /** Does a wood fire meet the rule? */
-function meetsRule(product: Product, rule: RuleProfile) {
+function meetsRule(product: Product, rule: RuleProfile, ulebRequired: boolean) {
     // Efficiency too low?
     if (rule.minEffPct != null && (product.efficiencyPct ?? 0) < rule.minEffPct)
         return false;
 
     // The rule needs an ultra-low-emission burner, and this isn't one?
-    if (rule.requireUleb && !product.uleb) return false;
+    // (ulebRequired is rule.requireUleb, unless replacing an LEB lifts it)
+    if (ulebRequired && !product.uleb) return false;
 
     // Emissions too high? Inserts with a wetback can have a softer limit (Hastings)
     const softerLimit =

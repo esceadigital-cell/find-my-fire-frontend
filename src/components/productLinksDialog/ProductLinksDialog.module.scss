@@ -4,7 +4,7 @@
 .dialog {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: 50;
     background: $scrim;
     display: flex;
     align-items: center; // centred, with the same gap above and below
@@ -14,11 +14,9 @@
         calc(24px + env(safe-area-inset-bottom, 0px))
         max(24px, env(safe-area-inset-left, 0px));
 
-    // Phones: below the pinned "Find my fireplace" bar (56px), and below the reminder while it shows
     @include phone {
-        padding: calc(
-                env(safe-area-inset-top, 0px) + 56px + 10px + var(--drop, 0px)
-            )
+        padding: calc(env(safe-area-inset-top, 0px) + 14px + var(--drop, 0px))
+            // var: ... + 56px + 10px + ...
             14px calc(14px + env(safe-area-inset-bottom, 0px));
         transition: padding 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }

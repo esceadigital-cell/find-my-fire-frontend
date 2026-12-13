@@ -21,6 +21,17 @@ export const TIPS = {
             rules only apply to properties under 2 hectares.
         </>
     ),
+    burnerKind: (
+        <>
+            An <b>LEB</b> (low emission burner) meets the emission and
+            efficiency standard most wood burners from the last 20 years or so
+            are built to. A <b>ULEB</b> (ultra-low emission burner) is cleaner
+            still, and is on the council&apos;s list of approved ULEBs. Older
+            burners are neither. Not sure? Check the burner&apos;s label or your
+            building consent, or choose &quot;Not sure&quot;: you&apos;ll then
+            only see fires that are allowed either way.
+        </>
+    ),
     share: (
         <>
             How much of the room’s heating should the fireplace do? At 100% it’s

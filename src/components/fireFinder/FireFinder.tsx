@@ -3,8 +3,10 @@
 import styles from "./FireFinder.module.scss";
 import {
     Brand,
+    CurrentBurner,
     HeatingAnswers,
     HeatingQuestion,
+    InstalledAfterYear,
     LocationData,
     Product,
     PropertyAnswers,
@@ -39,6 +41,10 @@ export default function FireFinder(props: FireFinderProps) {
     >(false);
     const [replacingExistingWoodBurner, setReplacingExistingWoodBurner] =
         useState<boolean | null>(null);
+    // Only asked when the rule cares (Nelson): the kind of wood burner being replaced, and if it's from after the rule's year
+    const [currentBurner, setCurrentBurner] = useState<CurrentBurner | null>(null);
+    const [currentBurnerAfterYear, setCurrentBurnerAfterYear] =
+        useState<InstalledAfterYear | null>(null);
 
     const allProducts = props.products;
     console.log("All products: ", allProducts);
@@ -85,6 +91,8 @@ export default function FireFinder(props: FireFinderProps) {
                 regionRule: locationData?.regionRule ?? null,
                 propertyOver2Hectares,
                 replacingExistingWoodBurner,
+                currentBurner,
+                currentBurnerAfterYear,
                 heatingAnswers,
                 propertyAnswers,
             }),
@@ -95,6 +103,8 @@ export default function FireFinder(props: FireFinderProps) {
             heatShare,
             propertyOver2Hectares,
             replacingExistingWoodBurner,
+            currentBurner,
+            currentBurnerAfterYear,
             heatingAnswers,
             propertyAnswers,
         ],
@@ -462,6 +472,10 @@ export default function FireFinder(props: FireFinderProps) {
                 setReplacingExistingWoodBurner={setReplacingExistingWoodBurner}
                 propertyOver2Hectares={propertyOver2Hectares}
                 replacingExistingWoodBurner={replacingExistingWoodBurner}
+                currentBurner={currentBurner}
+                setCurrentBurner={setCurrentBurner}
+                currentBurnerAfterYear={currentBurnerAfterYear}
+                setCurrentBurnerAfterYear={setCurrentBurnerAfterYear}
                 removeAnswers={removeAnswers}
                 showingFires={showFires}
                 bestCount={result.best.length}

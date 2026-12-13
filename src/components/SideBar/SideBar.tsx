@@ -2,9 +2,11 @@
 
 import styles from "./SideBar.module.scss";
 import {
+    CurrentBurner,
     HeatingAnswers,
     HeatingQuestion,
     LocationData,
+    InstalledAfterYear,
     PropertyAnswers,
     QuestionCategory,
 } from "@/types";
@@ -17,6 +19,7 @@ import { isRequiredStep, missingInStep, unansweredIn } from "@/lib/progress";
 import Tip from "../tip/Tip";
 import { TIPS, shareHelp } from "@/lib/tips";
 import { useAddressfinder } from "@/lib/useAddressFinder";
+import { caresAboutReplacement, pickRuleProfile } from "@/lib/filterFires";
 
 interface SideBarProps {
     questionCategories: QuestionCategory[];
@@ -32,6 +35,10 @@ interface SideBarProps {
     setReplacingExistingWoodBurner: (value: boolean | null) => void;
     propertyOver2Hectares: boolean | null;
     replacingExistingWoodBurner: boolean | null;
+    currentBurner: CurrentBurner | null;
+    setCurrentBurner: (value: CurrentBurner | null) => void;
+    currentBurnerAfterYear: InstalledAfterYear | null;
+    setCurrentBurnerAfterYear: (value: InstalledAfterYear | null) => void;
     removeAnswers: (questionIds: string[]) => void;
     // ---- Added (display only) ----
     /** true once the fires are showing */
@@ -177,18 +184,50 @@ export default function SideBar(props: SideBarProps) {
         } else if (postcode.length === 4) lookUp(country, postcode, "");
     }
 
+    // The rule that applies at the address decides which replacement questions are asked (same choice as filterFires)
+    const rule = pickRuleProfile(
+        props.location?.airShedRule ?? null,
+        props.location?.regionRule ?? null,
+        props.propertyOver2Hectares,
+    );
+    const askReplacing = caresAboutReplacement(rule); // e.g. Rotorua, Nelson. Not Auckland or Australia
+    const askBurnerKind = !!rule?.allowLebWhenReplacingLeb; // Nelson: replacing an LEB allows an LEB
+    const yearAsked = rule?.replacedInstalledAfter ?? null; // Nelson A/B1: 1999, B2: 1995
+
     // Replacing a fireplace? No: not replacing a wood burner. Yes: it depends on the current fire,
     // so it's unknown (null) until that's answered.
     function handleReplacingFireplace(value: boolean) {
         setReplacingFireplace(value);
         setCurrentFire(null);
+        props.setCurrentBurner(null);
+        props.setCurrentBurnerAfterYear(null);
         props.setReplacingExistingWoodBurner(value ? null : false);
     }
 
-    // Replacing a wood burner only if the current fire is a wood fire
+    // Replacing a wood burner only if the current fire is a wood fire.
+    // If the rule asks more about the wood burner, it stays unknown (null) until that's answered too.
     function handleCurrentFire(fire: "wood" | "gas" | "electric") {
         setCurrentFire(fire);
-        props.setReplacingExistingWoodBurner(fire === "wood");
+        props.setCurrentBurner(null);
+        props.setCurrentBurnerAfterYear(null);
+        const moreToAsk = askBurnerKind || yearAsked !== null;
+        props.setReplacingExistingWoodBurner(
+            fire === "wood" ? (moreToAsk ? null : true) : false,
+        );
+    }
+
+    // The kind of wood burner: answered once the year is answered too (if it's asked)
+    function handleCurrentBurner(kind: CurrentBurner) {
+        props.setCurrentBurner(kind);
+        const yearDone = yearAsked === null || props.currentBurnerAfterYear !== null;
+        props.setReplacingExistingWoodBurner(yearDone ? true : null);
+    }
+
+    // Installed after the year: answered once the kind is answered too (if it's asked)
+    function handleAfterYear(answer: InstalledAfterYear) {
+        props.setCurrentBurnerAfterYear(answer);
+        const kindDone = !askBurnerKind || props.currentBurner !== null;
+        props.setReplacingExistingWoodBurner(kindDone ? true : null);
     }
 
     function locationMessage(location: LocationData) {
@@ -222,14 +261,17 @@ export default function SideBar(props: SideBarProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [country]);
 
-    // "Replacing an existing fireplace?" is also New Zealand only. It's required, so when it's hidden
-    // the answer is set to "not replacing", so it doesn't block Next. Back in New Zealand, it has to be answered again.
+    // "Replacing an existing fireplace?" is only asked where the rule cares. It's required, so when it's hidden
+    // the answer is set to "not replacing", so it doesn't block Next. When it's asked again, or the rule asks
+    // different follow-ups (e.g. moving from Nelson B2 to A), it has to be answered again.
     useEffect(() => {
         setReplacingFireplace(null);
         setCurrentFire(null);
-        props.setReplacingExistingWoodBurner(country === "NZ" ? null : false);
+        props.setCurrentBurner(null);
+        props.setCurrentBurnerAfterYear(null);
+        props.setReplacingExistingWoodBurner(askReplacing ? null : false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [country]);
+    }, [askReplacing, askBurnerKind, yearAsked]);
     const stepTitles = [
         "Where you live",
         "Heating the room",
@@ -856,8 +898,8 @@ export default function SideBar(props: SideBarProps) {
                                 </div>
                             )}
 
-                            {/* Replacing a fireplace: only in New Zealand, where the rules for replacements apply */}
-                            {country === "NZ" && (
+                            {/* Replacing a fireplace: only where the rule that applies cares about it */}
+                            {askReplacing && (
                                 <div
                                     className={
                                         needs("replacing") &&
@@ -904,12 +946,15 @@ export default function SideBar(props: SideBarProps) {
                                     {replacingFireplace === true && (
                                         <div
                                             className={
-                                                needs("replacing")
+                                                needs("replacing") &&
+                                                    currentFire === null
                                                     ? `${styles.question} ${styles.followUp} ${styles.need}`
                                                     : `${styles.question} ${styles.followUp}`
                                             }
                                             data-need={
-                                                needs("replacing") || undefined
+                                                (needs("replacing") &&
+                                                    currentFire === null) ||
+                                                undefined
                                             }
                                         >
                                             <span className={styles.label}>
@@ -938,6 +983,99 @@ export default function SideBar(props: SideBarProps) {
                                                         }
                                                     >
                                                         {FUEL_NAMES[fire]}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Follow-up (Nelson): what kind of wood burner, when replacing an LEB lifts the ULEB requirement */}
+                                    {currentFire === "wood" && askBurnerKind && (
+                                        <div
+                                            className={
+                                                needs("replacing") &&
+                                                    props.currentBurner === null
+                                                    ? `${styles.question} ${styles.followUp} ${styles.need}`
+                                                    : `${styles.question} ${styles.followUp}`
+                                            }
+                                            data-need={
+                                                (needs("replacing") &&
+                                                    props.currentBurner === null) ||
+                                                undefined
+                                            }
+                                        >
+                                            <span className={styles.label}>
+                                                What kind of wood burner is it?
+                                                {ast("replacing")}
+                                                <Tip
+                                                    text={TIPS.burnerKind}
+                                                    label="Kind of wood burner"
+                                                />
+                                            </span>
+                                            <div className={styles.options}>
+                                                {(
+                                                    [
+                                                        ["uleb", "ULEB"],
+                                                        ["leb", "LEB"],
+                                                        ["older", "Older"],
+                                                        ["unsure", "Not sure"],
+                                                    ] as const
+                                                ).map(([kind, name]) => (
+                                                    <button
+                                                        key={kind}
+                                                        type="button"
+                                                        aria-pressed={
+                                                            props.currentBurner === kind
+                                                        }
+                                                        onClick={() =>
+                                                            handleCurrentBurner(kind)
+                                                        }
+                                                    >
+                                                        {name}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Follow-up (Nelson): a wood burner from before the rule's year doesn't count as a replacement */}
+                                    {currentFire === "wood" && yearAsked !== null && (
+                                        <div
+                                            className={
+                                                needs("replacing") &&
+                                                    props.currentBurnerAfterYear === null
+                                                    ? `${styles.question} ${styles.followUp} ${styles.need}`
+                                                    : `${styles.question} ${styles.followUp}`
+                                            }
+                                            data-need={
+                                                (needs("replacing") &&
+                                                    props.currentBurnerAfterYear === null) ||
+                                                undefined
+                                            }
+                                        >
+                                            <span className={styles.label}>
+                                                Was it installed after {yearAsked}?
+                                                {ast("replacing")}
+                                            </span>
+                                            <div className={styles.options}>
+                                                {(
+                                                    [
+                                                        ["yes", "Yes"],
+                                                        ["no", "No"],
+                                                        ["unsure", "Not sure"],
+                                                    ] as const
+                                                ).map(([answer, name]) => (
+                                                    <button
+                                                        key={answer}
+                                                        type="button"
+                                                        aria-pressed={
+                                                            props.currentBurnerAfterYear === answer
+                                                        }
+                                                        onClick={() =>
+                                                            handleAfterYear(answer)
+                                                        }
+                                                    >
+                                                        {name}
                                                     </button>
                                                 ))}
                                             </div>

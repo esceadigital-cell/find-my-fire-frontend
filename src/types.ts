@@ -14,7 +14,16 @@ export type RuleProfile = {
     note: string | null;
     legalText: string | null;
     sourceUrl: string | null;
+    /** Replacing an LEB lifts the ULEB requirement (Nelson). Optional: older rules don't have it */
+    allowLebWhenReplacingLeb?: boolean | null;
+    /** A wood burner installed before this year doesn't count as a replacement (Nelson) */
+    replacedInstalledAfter?: number | null;
 };
+
+/** The kind of wood burner being replaced */
+export type CurrentBurner = "uleb" | "leb" | "older" | "unsure";
+/** Was the wood burner being replaced installed after the rule's year? */
+export type InstalledAfterYear = "yes" | "no" | "unsure";
 
 export type LocationData = {
     country: "NZ" | "AU";

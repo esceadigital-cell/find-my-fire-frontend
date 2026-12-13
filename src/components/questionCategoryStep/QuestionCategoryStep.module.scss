@@ -43,7 +43,7 @@
 
     button {
         @include option;
-        text-align: center;
+        text-align: left;
 
         @include desktop {
             min-height: 40px;
@@ -62,6 +62,7 @@
         white-space: normal;
         hyphens: auto;
         min-width: 0;
+        text-align: center;
     }
 
     @media (max-width: 1250px) {
