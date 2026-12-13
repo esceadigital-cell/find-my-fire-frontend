@@ -32,6 +32,16 @@ export const TIPS = {
             only see fires that are allowed either way.
         </>
     ),
+    // A function, since the year comes from the rule (Nelson A/B1: 1999, B2: 1995)
+    burnerYear: (year: number) => (
+        <>
+            Local rules are stricter when you replace a wood burner installed in{" "}
+            {year} or earlier, so the year decides which fires you can choose.
+            Not sure? Check your building consent or the council&apos;s records,
+            or choose &quot;Not sure&quot;: you&apos;ll then only see fires that
+            are allowed either way.
+        </>
+    ),
     share: (
         <>
             How much of the room’s heating should the fireplace do? At 100% it’s

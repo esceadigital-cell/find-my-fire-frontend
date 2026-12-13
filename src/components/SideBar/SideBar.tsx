@@ -219,7 +219,8 @@ export default function SideBar(props: SideBarProps) {
     // The kind of wood burner: answered once the year is answered too (if it's asked)
     function handleCurrentBurner(kind: CurrentBurner) {
         props.setCurrentBurner(kind);
-        const yearDone = yearAsked === null || props.currentBurnerAfterYear !== null;
+        const yearDone =
+            yearAsked === null || props.currentBurnerAfterYear !== null;
         props.setReplacingExistingWoodBurner(yearDone ? true : null);
     }
 
@@ -493,8 +494,8 @@ export default function SideBar(props: SideBarProps) {
                 {stepIndex < totalSteps
                     ? `Next: ${stepTitles[stepIndex]}`
                     : props.showingFires
-                        ? `See your ${props.bestCount} fire${props.bestCount === 1 ? "" : "s"}`
-                        : "See your fires"}
+                      ? `See your ${props.bestCount} fire${props.bestCount === 1 ? "" : "s"}`
+                      : "See your fires"}
             </span>
             <Icon name="arrowRight" size={14} />
         </span>
@@ -649,8 +650,8 @@ export default function SideBar(props: SideBarProps) {
                                 i + 1 === stepIndex
                                     ? styles.now
                                     : i + 1 < stepIndex && stepDone(i + 1)
-                                        ? styles.done // passed and complete: black. Passed with gaps: stays grey
-                                        : undefined
+                                      ? styles.done // passed and complete: black. Passed with gaps: stays grey
+                                      : undefined
                             }
                             data-todo={
                                 props.todoSteps.includes(i + 1) || undefined
@@ -903,7 +904,7 @@ export default function SideBar(props: SideBarProps) {
                                 <div
                                     className={
                                         needs("replacing") &&
-                                            replacingFireplace !== true
+                                        replacingFireplace !== true
                                             ? `${styles.question} ${styles.need}`
                                             : styles.question
                                     }
@@ -947,7 +948,7 @@ export default function SideBar(props: SideBarProps) {
                                         <div
                                             className={
                                                 needs("replacing") &&
-                                                    currentFire === null
+                                                currentFire === null
                                                     ? `${styles.question} ${styles.followUp} ${styles.need}`
                                                     : `${styles.question} ${styles.followUp}`
                                             }
@@ -990,97 +991,122 @@ export default function SideBar(props: SideBarProps) {
                                     )}
 
                                     {/* Follow-up (Nelson): what kind of wood burner, when replacing an LEB lifts the ULEB requirement */}
-                                    {currentFire === "wood" && askBurnerKind && (
-                                        <div
-                                            className={
-                                                needs("replacing") &&
+                                    {currentFire === "wood" &&
+                                        askBurnerKind && (
+                                            <div
+                                                className={
+                                                    needs("replacing") &&
                                                     props.currentBurner === null
-                                                    ? `${styles.question} ${styles.followUp} ${styles.need}`
-                                                    : `${styles.question} ${styles.followUp}`
-                                            }
-                                            data-need={
-                                                (needs("replacing") &&
-                                                    props.currentBurner === null) ||
-                                                undefined
-                                            }
-                                        >
-                                            <span className={styles.label}>
-                                                What kind of wood burner is it?
-                                                {ast("replacing")}
-                                                <Tip
-                                                    text={TIPS.burnerKind}
-                                                    label="Kind of wood burner"
-                                                />
-                                            </span>
-                                            <div className={styles.options}>
-                                                {(
-                                                    [
-                                                        ["uleb", "ULEB"],
-                                                        ["leb", "LEB"],
-                                                        ["older", "Older"],
-                                                        ["unsure", "Not sure"],
-                                                    ] as const
-                                                ).map(([kind, name]) => (
-                                                    <button
-                                                        key={kind}
-                                                        type="button"
-                                                        aria-pressed={
-                                                            props.currentBurner === kind
-                                                        }
-                                                        onClick={() =>
-                                                            handleCurrentBurner(kind)
-                                                        }
-                                                    >
-                                                        {name}
-                                                    </button>
-                                                ))}
+                                                        ? `${styles.question} ${styles.followUp} ${styles.need}`
+                                                        : `${styles.question} ${styles.followUp}`
+                                                }
+                                                data-need={
+                                                    (needs("replacing") &&
+                                                        props.currentBurner ===
+                                                            null) ||
+                                                    undefined
+                                                }
+                                            >
+                                                <span className={styles.label}>
+                                                    What kind of wood burner is
+                                                    it?
+                                                    {ast("replacing")}
+                                                    <Tip
+                                                        text={TIPS.burnerKind}
+                                                        label="Kind of wood burner"
+                                                    />
+                                                </span>
+                                                <div className={styles.options}>
+                                                    {(
+                                                        [
+                                                            ["uleb", "ULEB"],
+                                                            ["leb", "LEB"],
+                                                            ["older", "Older"],
+                                                            [
+                                                                "unsure",
+                                                                "Not sure",
+                                                            ],
+                                                        ] as const
+                                                    ).map(([kind, name]) => (
+                                                        <button
+                                                            key={kind}
+                                                            type="button"
+                                                            aria-pressed={
+                                                                props.currentBurner ===
+                                                                kind
+                                                            }
+                                                            onClick={() =>
+                                                                handleCurrentBurner(
+                                                                    kind,
+                                                                )
+                                                            }
+                                                        >
+                                                            {name}
+                                                        </button>
+                                                    ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
 
                                     {/* Follow-up (Nelson): a wood burner from before the rule's year doesn't count as a replacement */}
-                                    {currentFire === "wood" && yearAsked !== null && (
-                                        <div
-                                            className={
-                                                needs("replacing") &&
-                                                    props.currentBurnerAfterYear === null
-                                                    ? `${styles.question} ${styles.followUp} ${styles.need}`
-                                                    : `${styles.question} ${styles.followUp}`
-                                            }
-                                            data-need={
-                                                (needs("replacing") &&
-                                                    props.currentBurnerAfterYear === null) ||
-                                                undefined
-                                            }
-                                        >
-                                            <span className={styles.label}>
-                                                Was it installed after {yearAsked}?
-                                                {ast("replacing")}
-                                            </span>
-                                            <div className={styles.options}>
-                                                {(
-                                                    [
-                                                        ["yes", "Yes"],
-                                                        ["no", "No"],
-                                                        ["unsure", "Not sure"],
-                                                    ] as const
-                                                ).map(([answer, name]) => (
-                                                    <button
-                                                        key={answer}
-                                                        type="button"
-                                                        aria-pressed={
-                                                            props.currentBurnerAfterYear === answer
-                                                        }
-                                                        onClick={() =>
-                                                            handleAfterYear(answer)
-                                                        }
-                                                    >
-                                                        {name}
-                                                    </button>
-                                                ))}
+                                    {currentFire === "wood" &&
+                                        yearAsked !== null && (
+                                            <div
+                                                className={
+                                                    needs("replacing") &&
+                                                    props.currentBurnerAfterYear ===
+                                                        null
+                                                        ? `${styles.question} ${styles.followUp} ${styles.need}`
+                                                        : `${styles.question} ${styles.followUp}`
+                                                }
+                                                data-need={
+                                                    (needs("replacing") &&
+                                                        props.currentBurnerAfterYear ===
+                                                            null) ||
+                                                    undefined
+                                                }
+                                            >
+                                                <span className={styles.label}>
+                                                    Was it installed in{" "}
+                                                    {yearAsked + 1} or later?
+                                                    {ast("replacing")}
+                                                    <Tip
+                                                        text={TIPS.burnerYear(
+                                                            yearAsked,
+                                                        )}
+                                                        label="Year installed"
+                                                    />
+                                                </span>
+                                                <div className={styles.options}>
+                                                    {(
+                                                        [
+                                                            ["yes", "Yes"],
+                                                            ["no", "No"],
+                                                            [
+                                                                "unsure",
+                                                                "Not sure",
+                                                            ],
+                                                        ] as const
+                                                    ).map(([answer, name]) => (
+                                                        <button
+                                                            key={answer}
+                                                            type="button"
+                                                            aria-pressed={
+                                                                props.currentBurnerAfterYear ===
+                                                                answer
+                                                            }
+                                                            onClick={() =>
+                                                                handleAfterYear(
+                                                                    answer,
+                                                                )
+                                                            }
+                                                        >
+                                                            {name}
+                                                        </button>
+                                                    ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
                                 </div>
                             )}
                         </div>
@@ -1153,15 +1179,15 @@ export default function SideBar(props: SideBarProps) {
                                                         props.setHeatShare(
                                                             key === "fireplace"
                                                                 ? Number(
-                                                                    e.target
-                                                                        .value,
-                                                                )
+                                                                      e.target
+                                                                          .value,
+                                                                  )
                                                                 : 100 -
-                                                                Number(
-                                                                    e
-                                                                        .target
-                                                                        .value,
-                                                                ),
+                                                                      Number(
+                                                                          e
+                                                                              .target
+                                                                              .value,
+                                                                      ),
                                                         )
                                                     }
                                                 />
@@ -1237,8 +1263,8 @@ export default function SideBar(props: SideBarProps) {
                                                 },
                                             })
                                         }
-                                        onPropertyAnswer={() => { }} // step 2 only has heating questions
-                                        onPropertyNumber={() => { }}
+                                        onPropertyAnswer={() => {}} // step 2 only has heating questions
+                                        onPropertyNumber={() => {}}
                                         removeAnswers={props.removeAnswers}
                                         missingIds={nudgeMissing}
                                         required
@@ -1304,15 +1330,15 @@ export default function SideBar(props: SideBarProps) {
                                             chosen:
                                                 value != null
                                                     ? [
-                                                        {
-                                                            optionId: null, // no button was chosen
-                                                            compareMethod:
-                                                                question.operator, // the operator is on the question, not an option
-                                                            filterValue:
-                                                                value,
-                                                            label: `${value}${question.unit ? " " + question.unit : ""}`,
-                                                        },
-                                                    ]
+                                                          {
+                                                              optionId: null, // no button was chosen
+                                                              compareMethod:
+                                                                  question.operator, // the operator is on the question, not an option
+                                                              filterValue:
+                                                                  value,
+                                                              label: `${value}${question.unit ? " " + question.unit : ""}`,
+                                                          },
+                                                      ]
                                                     : [],
                                         },
                                     })
