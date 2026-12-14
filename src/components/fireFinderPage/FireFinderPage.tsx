@@ -8,9 +8,11 @@ interface FireFinderPageProps {
     /** on a brand's own page (e.g. /stoke): that brand */
     brand?: Brand;
     heatDemandQuestions: HeatingQuestion[];
+    /** On /testing: nothing is logged, and a label says so */
+    noLog?: boolean;
 }
 
-/** The whole page: the intro and the fire finder. Used by the main page and the brand pages. */
+/** The whole page: the intro and the fire finder. Used by the main page, the brand pages and /testing. */
 export default function FireFinderPage(props: FireFinderPageProps) {
     return (
         <div className={styles.page}>
@@ -31,8 +33,12 @@ export default function FireFinderPage(props: FireFinderPageProps) {
                     questionCategories={props.questionCategories}
                     brand={props.brand}
                     heatDemandQuestions={props.heatDemandQuestions}
+                    noLog={props.noLog}
                 />
             </main>
+            {props.noLog && (
+                <div className={styles.testMode}>Test mode – not logged</div>
+            )}
         </div>
     );
 }

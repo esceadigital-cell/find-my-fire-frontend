@@ -28,6 +28,8 @@ interface FireFinderProps {
     /** Added: the brand on a brand's own page (e.g. Stoke), or undefined on the main page */
     brand?: Brand;
     heatDemandQuestions: HeatingQuestion[];
+    /** On /testing: nothing is logged */
+    noLog?: boolean;
 }
 
 export default function FireFinder(props: FireFinderProps) {
@@ -195,9 +197,10 @@ export default function FireFinder(props: FireFinderProps) {
     // ---------- Usage log ----------
     // The visit is sent once, when the user leaves (see lib/log.ts). Until then, keep the latest
     // answers and lists, but only once the fires are shown: a visit that never gets there isn't logged.
-    useEffect(() => startLogging(), []);
+    // On /testing (noLog), nothing is logged at all.
+    useEffect(() => (props.noLog ? undefined : startLogging()), [props.noLog]);
     useEffect(() => {
-        if (!showFires) return;
+        if (!showFires || props.noLog) return;
         setLogSnapshot(
             buildLogSnapshot({
                 brand: props.brand?.slug,
@@ -217,6 +220,7 @@ export default function FireFinder(props: FireFinderProps) {
         );
     }, [
         showFires,
+        props.noLog,
         result,
         locationData,
         questionCategories,

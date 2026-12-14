@@ -178,3 +178,20 @@
 :global(body.rail-anim) .intro * {
     transition: none !important;
 }
+
+// ---------- /testing ----------
+
+// A small label in the corner, so nobody forgets they're on the test page
+.testMode {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 80;
+    pointer-events: none;
+    background: $ink;
+    color: $field;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: $radius;
+    opacity: 0.85;
+}
