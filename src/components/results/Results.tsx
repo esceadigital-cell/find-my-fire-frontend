@@ -13,6 +13,7 @@ import CompareBar from "../compareBar/CompareBar";
 import CompareDialog from "../compareDialog/CompareDialog";
 import RuleDialog from "../ruleDialog/RuleDialog";
 import ProductLinksDialog from "../productLinksDialog/ProductLinksDialog";
+import { logClick } from "@/lib/log";
 
 interface ResultsProps {
     result: FilterResult;
@@ -200,6 +201,7 @@ export default function Results(props: ResultsProps) {
 
     function openProduct(product: Product) {
         props.onBeforeOpen("open"); // may show the reminder; the pop-up opens either way
+        logClick("open", product); // usage log: which fire, and from which list
 
         const links = product.productLinks ?? [];
         const own = product.manufacturer?.slug;

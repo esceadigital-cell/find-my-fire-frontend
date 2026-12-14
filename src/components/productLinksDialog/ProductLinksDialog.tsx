@@ -7,6 +7,7 @@ import { FUEL_NAMES, INSTALL_TYPES } from "@/lib/display";
 import { useDialog } from "@/lib/dialog";
 import ProductPicture from "../productPicture/ProductPicture";
 import Icon from "../icon/Icon";
+import { logClick } from "@/lib/log";
 
 interface ProductLinksDialogProps {
     product: Product;
@@ -228,6 +229,7 @@ export default function ProductLinksDialog(props: ProductLinksDialogProps) {
                                         href={link.url}
                                         target="_blank"
                                         rel="noreferrer"
+                                        onClick={() => logClick("link", p)}
                                     >
                                         <span>{linkText(link)}</span>
                                         <Icon name="external" size={16} />
@@ -241,6 +243,7 @@ export default function ProductLinksDialog(props: ProductLinksDialogProps) {
                             href={props.links[0].url}
                             target="_blank"
                             rel="noreferrer"
+                            onClick={() => logClick("link", p)}
                         >
                             View on {brandName(p, props.links[0])}
                             <Icon name="external" size={16} />

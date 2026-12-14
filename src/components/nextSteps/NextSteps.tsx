@@ -1,5 +1,6 @@
 import styles from "./NextSteps.module.scss";
 import { Match } from "@/lib/filterFires";
+import { logClick } from "@/lib/log";
 
 interface NextStepsProps {
     postcode: string | null;
@@ -41,10 +42,9 @@ export default function NextSteps(props: NextStepsProps) {
                         href={props.retailerUrl}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() => logClick("where to buy")}
                     >
-                        {props.retailerName
-                            ? `Find a ${props.retailerName} retailer`
-                            : "Find a retailer"}
+                        Where to Buy
                     </a>
                 </div>
             )}

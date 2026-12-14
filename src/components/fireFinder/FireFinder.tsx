@@ -20,6 +20,7 @@ import Results from "../results/Results";
 import Reminder, { stepList } from "../reminder/Reminder";
 import { filterFires } from "@/lib/filterFires";
 import { firesAtStep, stepsWithUnanswered } from "@/lib/progress";
+import { buildLogSnapshot, setLogSnapshot, startLogging } from "@/lib/log";
 
 interface FireFinderProps {
     products: Product[];
@@ -190,6 +191,46 @@ export default function FireFinder(props: FireFinderProps) {
     const firesAt = firesAtStep(questionCategories);
     const showFires =
         result.kwNeeded !== null && (furthestStep >= firesAt || seenFires);
+
+    // ---------- Usage log ----------
+    // The visit is sent once, when the user leaves (see lib/log.ts). Until then, keep the latest
+    // answers and lists, but only once the fires are shown: a visit that never gets there isn't logged.
+    useEffect(() => startLogging(), []);
+    useEffect(() => {
+        if (!showFires) return;
+        setLogSnapshot(
+            buildLogSnapshot({
+                brand: props.brand?.slug,
+                location: locationData,
+                result,
+                categories: questionCategories,
+                heatDemandQuestions: props.heatDemandQuestions,
+                heatingAnswers,
+                propertyAnswers,
+                m2ToHeat,
+                heatShare,
+                propertyOver2Hectares,
+                replacingExistingWoodBurner,
+                currentBurner,
+                currentBurnerAfterYear,
+            }),
+        );
+    }, [
+        showFires,
+        result,
+        locationData,
+        questionCategories,
+        props.brand?.slug,
+        props.heatDemandQuestions,
+        heatingAnswers,
+        propertyAnswers,
+        m2ToHeat,
+        heatShare,
+        propertyOver2Hectares,
+        replacingExistingWoodBurner,
+        currentBurner,
+        currentBurnerAfterYear,
+    ]);
 
     // ---------- Phones ----------
     // First pass: the filter is a card under the heading, and the fires stay hidden.
