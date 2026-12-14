@@ -30,6 +30,11 @@
     }
 }
 
+// Only the share box (no retailer link): full width
+.single {
+    grid-template-columns: 1fr;
+}
+
 .btn {
     @include btn;
     margin-top: auto;

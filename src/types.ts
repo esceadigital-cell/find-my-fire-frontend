@@ -103,6 +103,8 @@ export type Brand = {
     brandName: string;
     url: string;
     slug: string;
+    /** The brand's "find a retailer" page. Optional: without it, the retailer section isn't shown */
+    retailerUrl?: string | null;
 };
 export type Configuration = { documentId: string; configurationType: string };
 export type Base = { documentId: string; baseType: string | null };

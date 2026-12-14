@@ -286,7 +286,7 @@ export default function Results(props: ResultsProps) {
                 </>
                 <NextSteps
                     postcode={props.location?.postcode ?? null}
-                    retailerUrl={props.brand?.url}
+                    retailerUrl={props.brand?.retailerUrl ?? undefined}
                     retailerName={props.brand?.brandName}
                     shortlist={
                         props.result.best.length
