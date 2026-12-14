@@ -132,3 +132,34 @@
         opacity: 1;
     }
 }
+
+// ---------- A question that wouldn't change the fires left (onlyIfItNarrows, not answered) ----------
+
+// The question fades and can't be answered; the label in the corner stays readable
+.inactive {
+    > .label,
+    > .options {
+        opacity: 0.45;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+
+        &:hover {
+            border-color: $border;
+        }
+    }
+}
+
+.noChange {
+    align-self: flex-end;
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.3;
+    color: $muted;
+    background: $field;
+    border: 1px solid $border;
+    border-radius: $radius;
+    padding: 2px 8px;
+    text-align: right;
+}

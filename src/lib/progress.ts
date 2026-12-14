@@ -23,6 +23,8 @@ export type Progress = {
     heatingAnswers: HeatingAnswers;
     propertyAnswers: PropertyAnswers;
     questionCategories: QuestionCategory[];
+    /** unanswered questions that wouldn't change the fires (onlyIfItNarrows): greyed out, never missing */
+    inactiveIds?: string[];
 };
 
 type Question = HeatingQuestion | PropertyQuestion;
@@ -78,7 +80,11 @@ export function unansweredIn(
 
     const missing: string[] = [];
     function check(kind: "heating" | "property", question: Question) {
-        if (!isAnswered(question, kind, p)) missing.push(question.documentId);
+        if (
+            !isAnswered(question, kind, p) &&
+            !p.inactiveIds?.includes(question.documentId)
+        )
+            missing.push(question.documentId);
         const keys = chosenKeys(question, kind, p);
         for (const f of question.followUps ?? []) {
             if (f.showIfKey && keys.includes(f.showIfKey)) check(kind, f);

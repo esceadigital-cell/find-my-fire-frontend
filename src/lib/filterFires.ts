@@ -7,6 +7,7 @@ import {
     Product,
     PropertyAnswer,
     PropertyAnswers,
+    PropertyQuestion,
     RuleProfile,
 } from "@/types";
 
@@ -277,6 +278,35 @@ const RELATION_FIELDS: Record<string, string> = {
  * Does an answer apply to this fire? Only if the fire meets the question's condition, e.g. "installType is insert".
  * No condition: it applies to every fire. Several values can be given, separated by commas.
  */
+/**
+ * Would answering the question make a difference among these fires? True if one of its options
+ * keeps some of them and not others. E.g. a remote control: shown while wood fires (no remote) and gas fires
+ * (remote) are both left; hidden when only wood fires are left, or only gas fires that all have one.
+ * Number questions can't be checked this way, so they're always asked.
+ */
+export function wouldNarrow(products: Product[], question: PropertyQuestion) {
+    if (question.inputOption === "number") return true;
+    return question.options.some((o) => {
+        if (o.filterValue == null || o.filterValue === "") return false; // e.g. "No preference": filters nothing
+        const answer: PropertyAnswer = {
+            productProperty: question.productField,
+            isHardFiltering: !!question.isHardFiltering,
+            onlyForField: question.onlyForField ?? null,
+            onlyForValue: question.onlyForValue ?? null,
+            chosen: [
+                {
+                    optionId: o.id,
+                    compareMethod: o.filterOperator,
+                    filterValue: o.filterValue,
+                    label: o.label,
+                },
+            ],
+        };
+        const kept = products.filter((p) => matches(p, answer)).length;
+        return kept > 0 && kept < products.length;
+    });
+}
+
 function appliesTo(product: Product, answer: PropertyAnswer) {
     if (!answer.onlyForField || !answer.onlyForValue) return true;
 

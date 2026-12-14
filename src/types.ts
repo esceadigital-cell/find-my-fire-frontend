@@ -200,6 +200,7 @@ export type PropertyQuestion = {
     onlyForField: string | null; // the question only applies to fires where this field…
     onlyForValue: string | null; // …has this value (several separated by commas, e.g. "insert,inbuilt")
     markets?: { code: "NZ" | "AU" }[]; // only shown in these countries (empty: everywhere)
+    onlyIfItNarrows?: boolean | null; // only asked if the fires left differ on it (see wouldNarrow in filterFires)
 };
 
 // ---------- Categories: one step each ----------

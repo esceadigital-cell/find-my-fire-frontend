@@ -117,7 +117,8 @@
         animation: loadUp 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
 
         .progress .now span {
-            background: linear-gradient($accent, $accent) left / 0% 100% no-repeat rgba(20, 20, 20, 0.18);
+            background: linear-gradient($accent, $accent) left / 0% 100%
+                no-repeat rgba(20, 20, 20, 0.18);
             animation: loadBar 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.75s both;
         }
     }
@@ -547,6 +548,7 @@
 
 // "Next: The room →": outlined until the step is complete, then it fills black from left to right.
 // The fill and a white copy of the text are revealed together, so the text is never black on black.
+// Only filling is animated: going back to outlined (e.g. after Next) is instant.
 .fnNext {
     flex: 1;
     min-width: 0;
@@ -554,7 +556,6 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    transition: border-color 0.45s ease;
 
     &::before {
         content: "";
@@ -563,7 +564,6 @@
         z-index: -1;
         background: $ink;
         clip-path: inset(0 100% 0 0);
-        transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 }
 
@@ -590,23 +590,26 @@
     padding: 0 14px;
     color: $bg;
     clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     pointer-events: none;
 }
 
+// The transitions sit here, on the filled state: a transition uses the state it goes to,
+// so filling slides in from the left, and emptying has none and snaps straight back
 .filled {
     border-color: $ink;
+    transition: border-color 0.45s ease;
 
     &::before,
     .fnWipe {
         clip-path: inset(0 0 0 0);
+        transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fnNext,
-    .fnNext::before,
-    .fnWipe {
+    .filled,
+    .filled::before,
+    .filled .fnWipe {
         transition: none;
     }
 }

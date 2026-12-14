@@ -39,6 +39,8 @@ interface SideBarProps {
     setCurrentBurner: (value: CurrentBurner | null) => void;
     currentBurnerAfterYear: InstalledAfterYear | null;
     setCurrentBurnerAfterYear: (value: InstalledAfterYear | null) => void;
+    /** unanswered questions that wouldn't change the fires: greyed out, and never missing */
+    inactiveIds: string[];
     /** the rule line under the map: the same text as in "What your home needs" (null: no line) */
     ruleName: string | null;
     onOpenRule: () => void;
@@ -295,6 +297,7 @@ export default function SideBar(props: SideBarProps) {
         questionCategories: props.questionCategories,
         heatShare: props.heatShare,
         heatDemandQuestions: props.heatDemandQuestions,
+        inactiveIds: props.inactiveIds,
     };
     const missing = (step: number) => {
         if (!isRequiredStep(step, progress)) return [];
@@ -727,9 +730,7 @@ export default function SideBar(props: SideBarProps) {
                     {stepIndex === 1 && (
                         <div className={styles.stepBody}>
                             {/* Phones only: the "guidance only" note, before anything is answered */}
-                            <p
-                                className={`${styles.disclaimer} ${styles.phoneOnly}`}
-                            >
+                            <p className={`${styles.disclaimer} ${styles.phoneOnly}`}>
                                 {DISCLAIMER}
                             </p>
                             <div
@@ -1384,6 +1385,7 @@ export default function SideBar(props: SideBarProps) {
                                     })
                                 }
                                 removeAnswers={props.removeAnswers}
+                                inactiveIds={props.inactiveIds}
                                 missingIds={nudgeMissing}
                                 required={
                                     !props.questionCategories[stepIndex - 3]
@@ -1433,26 +1435,26 @@ export default function SideBar(props: SideBarProps) {
                 {/* ---------- Foot: how many fires, and start again ---------- */}
                 <div className={styles.foot}>
                     <span>
-                        {props.showingFires
-                            ? // Only the lists that have fires, e.g. "55 best" or "3 best · 2 close"
-                              totalFires > 0
-                                ? [
-                                      props.bestCount > 0 && (
-                                          <b key="best">
-                                              {props.bestCount} best
-                                          </b>
-                                      ),
-                                      props.closeCount > 0 &&
-                                          `${props.closeCount} close`,
-                                      props.moreCount > 0 &&
-                                          `${props.moreCount} more ideas`,
-                                  ]
-                                      .filter(Boolean)
-                                      .flatMap((part, i) =>
-                                          i === 0 ? [part] : [" · ", part],
-                                      )
-                                : "No fires match yet"
-                            : null}
+                        {props.showingFires ? (
+                            // Only the lists that have fires, e.g. "55 best" or "3 best · 2 close"
+                            totalFires > 0 ? (
+                                [
+                                    props.bestCount > 0 && (
+                                        <b key="best">{props.bestCount} best</b>
+                                    ),
+                                    props.closeCount > 0 &&
+                                        `${props.closeCount} close`,
+                                    props.moreCount > 0 &&
+                                        `${props.moreCount} more ideas`,
+                                ]
+                                    .filter(Boolean)
+                                    .flatMap((part, i) =>
+                                        i === 0 ? [part] : [" · ", part],
+                                    )
+                            ) : (
+                                "No fires match yet"
+                            )
+                        ) : null}
                     </span>
                     <button
                         type="button"

@@ -23,6 +23,7 @@ import {
     filterFires,
     pickRuleProfile,
     showResult,
+    wouldNarrow,
 } from "@/lib/filterFires";
 import { buildReport, downloadReport } from "@/lib/report";
 import { ruleName } from "@/lib/display";
@@ -176,6 +177,61 @@ export default function FireFinder(props: FireFinderProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [country]);
 
+    // ---------- Questions that only count if they make a difference (onlyIfItNarrows) ----------
+    // For each such question: the fires left after every *other* answer (its own answer is left out, so it
+    // isn't greyed by answering it). If its options can't tell those fires apart, and it hasn't been answered,
+    // it's greyed out: it can't be answered and doesn't count as missing. An answered question always stays active.
+    const inactiveIds = useMemo(() => {
+        const ids: string[] = [];
+        const all = (q: PropertyQuestion): PropertyQuestion[] => [
+            q,
+            ...(q.followUps ?? []).flatMap(all),
+        ];
+        const flagged = questionCategories
+            .flatMap((c) => c.propertyQuestions.flatMap(all))
+            .filter(
+                (q) =>
+                    q.onlyIfItNarrows &&
+                    !propertyAnswers[q.documentId]?.chosen.length,
+            );
+        for (const q of flagged) {
+            const others = { ...propertyAnswers };
+            delete others[q.documentId];
+            const left = filterFires({
+                products: props.products,
+                country: locationData?.country ?? null,
+                m2ToHeat,
+                heatShare,
+                climateZone: locationData?.climateZone ?? null,
+                airShedRule: locationData?.airShedRule ?? null,
+                regionRule: locationData?.regionRule ?? null,
+                propertyOver2Hectares,
+                replacingExistingWoodBurner,
+                currentBurner,
+                currentBurnerAfterYear,
+                heatingAnswers,
+                propertyAnswers: others,
+            });
+            const fires = [...left.best, ...left.close, ...left.more].map(
+                (m) => m.product,
+            );
+            if (!wouldNarrow(fires, q)) ids.push(q.documentId);
+        }
+        return ids;
+    }, [
+        questionCategories,
+        props.products,
+        locationData,
+        m2ToHeat,
+        heatShare,
+        propertyOver2Hectares,
+        replacingExistingWoodBurner,
+        currentBurner,
+        currentBurnerAfterYear,
+        heatingAnswers,
+        propertyAnswers,
+    ]);
+
     // Focus rings only show when the keyboard is used, not on every click
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -298,6 +354,7 @@ export default function FireFinder(props: FireFinderProps) {
             replacingExistingWoodBurner,
             heatingAnswers,
             propertyAnswers,
+            inactiveIds,
             questionCategories: questionCategories,
             heatShare,
             heatDemandQuestions: props.heatDemandQuestions,
@@ -353,6 +410,7 @@ export default function FireFinder(props: FireFinderProps) {
                 replacingExistingWoodBurner,
                 heatingAnswers,
                 propertyAnswers,
+                inactiveIds,
                 questionCategories: questionCategories,
                 heatShare,
                 heatDemandQuestions: props.heatDemandQuestions,
@@ -562,6 +620,7 @@ export default function FireFinder(props: FireFinderProps) {
                 m2ToHeat={m2ToHeat}
                 heatingAnswers={heatingAnswers}
                 propertyAnswers={propertyAnswers}
+                inactiveIds={inactiveIds}
                 setPropertyOver2Hectares={setPropertyOver2Hectares}
                 setReplacingExistingWoodBurner={setReplacingExistingWoodBurner}
                 propertyOver2Hectares={propertyOver2Hectares}
