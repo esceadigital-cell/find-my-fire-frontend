@@ -66,10 +66,8 @@
     }
 }
 
-// The dark cell with the heat needed
+// The heat needed: the same look as the other cells (dark, it read as a button)
 .strip>.heat {
-    background: $ink;
-    color: $bg;
     border-left: 0;
 }
 
@@ -110,7 +108,7 @@
 
 .small {
     font-size: 12px;
-    color: $soft;
+    color: $muted;
 }
 
 .ftags {

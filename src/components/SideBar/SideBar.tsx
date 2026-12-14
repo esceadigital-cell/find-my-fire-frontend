@@ -13,11 +13,11 @@ import {
 import { useEffect, useRef, useState } from "react";
 import LocationMap, { MapPlaceholder } from "../locationMap/LocationMap";
 import QuestionCategoryStep from "../questionCategoryStep/QuestionCategoryStep";
-import Icon from "../icon/Icon";
+import Icon, { RuleIcon } from "../icon/Icon";
 import { FUEL_NAMES } from "@/lib/display";
 import { isRequiredStep, missingInStep, unansweredIn } from "@/lib/progress";
 import Tip from "../tip/Tip";
-import { TIPS, shareHelp } from "@/lib/tips";
+import { DISCLAIMER, TIPS, shareHelp } from "@/lib/tips";
 import { useAddressfinder } from "@/lib/useAddressFinder";
 import { caresAboutReplacement, pickRuleProfile } from "@/lib/filterFires";
 
@@ -39,6 +39,9 @@ interface SideBarProps {
     setCurrentBurner: (value: CurrentBurner | null) => void;
     currentBurnerAfterYear: InstalledAfterYear | null;
     setCurrentBurnerAfterYear: (value: InstalledAfterYear | null) => void;
+    /** the rule line under the map: the same text as in "What your home needs" (null: no line) */
+    ruleName: string | null;
+    onOpenRule: () => void;
     removeAnswers: (questionIds: string[]) => void;
     // ---- Added (display only) ----
     /** true once the fires are showing */
@@ -438,10 +441,20 @@ export default function SideBar(props: SideBarProps) {
     // On tablet and desktop none of this applies: the classes only have styles on phones.
 
     const pinned = props.phoneDone && !props.sheetOpen;
+
+    // On the first load only: the filter glides up, then step 1's bar fills (the styles skip it with "reduce motion").
+    // The class goes after 1.8 s, so nothing replays when the step changes.
+    const [loadIn, setLoadIn] = useState(true);
+    useEffect(() => {
+        const t = window.setTimeout(() => setLoadIn(false), 1800);
+        return () => window.clearTimeout(t);
+    }, []);
+
     const boxClass = [
         styles.box,
         pinned && styles.pinned,
         props.sheetOpen && styles.sheet,
+        loadIn && styles.loadIn,
     ]
         .filter(Boolean)
         .join(" ");
@@ -487,14 +500,16 @@ export default function SideBar(props: SideBarProps) {
         });
     }
 
-    // The Next button's text: "Next: The room", or "See your 33 fires" on the last step
+    // The Next button's text: "Next: The room", or "See your 33 fires" on the last step.
+    // It counts every fire the results will show: Best, Close and "You might love these too"
+    const totalFires = props.bestCount + props.closeCount + props.moreCount;
     const nextLabel = (
         <span className={styles.fnLabel}>
             <span>
                 {stepIndex < totalSteps
                     ? `Next: ${stepTitles[stepIndex]}`
                     : props.showingFires
-                      ? `See your ${props.bestCount} fire${props.bestCount === 1 ? "" : "s"}`
+                      ? `See your ${totalFires} fire${totalFires === 1 ? "" : "s"}`
                       : "See your fires"}
             </span>
             <Icon name="arrowRight" size={14} />
@@ -711,6 +726,12 @@ export default function SideBar(props: SideBarProps) {
                     {/** Step 1 */}
                     {stepIndex === 1 && (
                         <div className={styles.stepBody}>
+                            {/* Phones only: the "guidance only" note, before anything is answered */}
+                            <p
+                                className={`${styles.disclaimer} ${styles.phoneOnly}`}
+                            >
+                                {DISCLAIMER}
+                            </p>
                             <div
                                 className={
                                     needs("country")
@@ -844,6 +865,25 @@ export default function SideBar(props: SideBarProps) {
                                 />
                             ) : (
                                 searching && country && <MapPlaceholder />
+                            )}
+
+                            {/* The rule that applies, once the address is found: the same line as in "What your home needs" */}
+                            {props.location?.precise && props.ruleName && (
+                                <p className={styles.rule}>
+                                    <RuleIcon size={18} />
+                                    <span>
+                                        <b>{props.ruleName}</b> ·{" "}
+                                        <a
+                                            href="#"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                props.onOpenRule();
+                                            }}
+                                        >
+                                            Read the rule
+                                        </a>
+                                    </span>
+                                </p>
                             )}
 
                             {/* Property size: only in New Zealand, where the 2-hectare exemption is a rule */}
@@ -1393,15 +1433,26 @@ export default function SideBar(props: SideBarProps) {
                 {/* ---------- Foot: how many fires, and start again ---------- */}
                 <div className={styles.foot}>
                     <span>
-                        {props.showingFires ? (
-                            <>
-                                <b>{props.bestCount} best</b> ·{" "}
-                                {props.closeCount} close · {props.moreCount}{" "}
-                                more ideas
-                            </>
-                        ) : (
-                            "Steps 1 and 2 are required"
-                        )}
+                        {props.showingFires
+                            ? // Only the lists that have fires, e.g. "55 best" or "3 best · 2 close"
+                              totalFires > 0
+                                ? [
+                                      props.bestCount > 0 && (
+                                          <b key="best">
+                                              {props.bestCount} best
+                                          </b>
+                                      ),
+                                      props.closeCount > 0 &&
+                                          `${props.closeCount} close`,
+                                      props.moreCount > 0 &&
+                                          `${props.moreCount} more ideas`,
+                                  ]
+                                      .filter(Boolean)
+                                      .flatMap((part, i) =>
+                                          i === 0 ? [part] : [" · ", part],
+                                      )
+                                : "No fires match yet"
+                            : null}
                     </span>
                     <button
                         type="button"

@@ -1,6 +1,10 @@
 // The "?" texts for the questions that are built into the fire finder (not from Strapi).
 // Questions from Strapi use their own extraDescription.
 
+/** "Guidance only": in the rule dialog, the footer, on phones above "Country", and in the downloaded recommendations */
+export const DISCLAIMER =
+    "This tool gives general guidance only. Heat need is an estimate, and Clean Air Zone boundaries on the map are approximate. Verify local rules with your council or a retailer for absolute certainty.";
+
 // Address and Postcode share one text: both tell us where the home is
 const location = (
     <>

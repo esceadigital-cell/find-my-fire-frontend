@@ -46,7 +46,7 @@
 .panel {
     position: absolute;
     top: calc(100% + 6px);
-    right: 0;
+    left: 0; // opens from the left: Sort by is first in the line
     z-index: 20;
     width: 240px;
     padding: 6px 0;

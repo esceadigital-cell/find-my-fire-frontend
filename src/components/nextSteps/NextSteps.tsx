@@ -1,27 +1,15 @@
 import styles from "./NextSteps.module.scss";
-import { Match } from "@/lib/filterFires";
 import { logClick } from "@/lib/log";
 
 interface NextStepsProps {
-    postcode: string | null;
-    shortlist: Match[];
     /** on a brand's own page: its retailer page. Without it, the retailer section isn't shown */
     retailerUrl?: string;
-    retailerName?: string;
+    /** saves the answers and recommended fires as one HTML file (see lib/report.ts) */
+    onDownload: () => void;
 }
 
-/** Under the fires: find a retailer (on a brand's page with a retailer link), or email the shortlist. */
+/** Under the fires: Where To Buy (on a brand's page with a retailer link), and download the recommendations. */
 export default function NextSteps(props: NextStepsProps) {
-    const body = [
-        "My shortlist from the fire finder:",
-        "",
-        ...props.shortlist.map((m) => {
-            const link = m.product.productLinks?.[0]?.url;
-            return `- ${m.product.name}${link ? ` (${link})` : ""}`;
-        }),
-    ].join("\n");
-    const mailto = `mailto:?subject=${encodeURIComponent("My fire shortlist")}&body=${encodeURIComponent(body)}`;
-
     return (
         <div
             className={
@@ -32,10 +20,7 @@ export default function NextSteps(props: NextStepsProps) {
         >
             {props.retailerUrl && (
                 <div>
-                    <h3>
-                        See them burning
-                        {props.postcode ? ` near ${props.postcode}` : ""}
-                    </h3>
+                    <h3>See them in person</h3>
                     <p>Retailers near you with these fires on display.</p>
                     <a
                         className={`${styles.btn} ${styles.solid}`}
@@ -44,19 +29,23 @@ export default function NextSteps(props: NextStepsProps) {
                         rel="noreferrer"
                         onClick={() => logClick("where to buy")}
                     >
-                        Where to Buy
+                        Where To Buy
                     </a>
                 </div>
             )}
             <div>
-                <h3>Save or share your results</h3>
+                <h3>Save your results</h3>
                 <p>
-                    Email this shortlist to yourself, your builder or your
-                    architect.
+                    Download your answers and recommended fires to share with
+                    your builder, architect or a retailer.
                 </p>
-                <a className={styles.btn} href={mailto}>
-                    Email my shortlist
-                </a>
+                <button
+                    type="button"
+                    className={styles.btn}
+                    onClick={props.onDownload}
+                >
+                    Download my recommendations
+                </button>
             </div>
         </div>
     );

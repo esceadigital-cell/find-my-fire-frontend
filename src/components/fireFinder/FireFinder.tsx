@@ -18,7 +18,14 @@ import { flushSync } from "react-dom";
 import SideBar from "../SideBar/SideBar";
 import Results from "../results/Results";
 import Reminder, { stepList } from "../reminder/Reminder";
-import { filterFires } from "@/lib/filterFires";
+import {
+    caresAboutReplacement,
+    filterFires,
+    pickRuleProfile,
+    showResult,
+} from "@/lib/filterFires";
+import { buildReport, downloadReport } from "@/lib/report";
+import { ruleName } from "@/lib/display";
 import { firesAtStep, stepsWithUnanswered } from "@/lib/progress";
 import { buildLogSnapshot, setLogSnapshot, startLogging } from "@/lib/log";
 
@@ -48,6 +55,9 @@ export default function FireFinder(props: FireFinderProps) {
     const [currentBurner, setCurrentBurner] = useState<CurrentBurner | null>(null);
     const [currentBurnerAfterYear, setCurrentBurnerAfterYear] =
         useState<InstalledAfterYear | null>(null);
+
+    // The rule dialog: opened from "What your home needs" (Results) or under the map in step 1 (SideBar)
+    const [ruleOpen, setRuleOpen] = useState(false);
 
     const allProducts = props.products;
     console.log("All products: ", allProducts);
@@ -82,7 +92,7 @@ export default function FireFinder(props: FireFinderProps) {
     }
 
     // Recalculated whenever an answer, the location or the products change
-    const result = useMemo(
+    const rawResult = useMemo(
         () =>
             filterFires({
                 products: props.products,
@@ -112,6 +122,9 @@ export default function FireFinder(props: FireFinderProps) {
             propertyAnswers,
         ],
     );
+    // What's shown: fires moved up into "Best for your home" when it's empty (see showResult).
+    // The usage log keeps the raw lists.
+    const result = useMemo(() => showResult(rawResult), [rawResult]);
 
     // The categories without the step 2 questions (those are asked in step 2, not in a category),
     // and without property questions that don't apply in the chosen country.
@@ -205,7 +218,7 @@ export default function FireFinder(props: FireFinderProps) {
             buildLogSnapshot({
                 brand: props.brand?.slug,
                 location: locationData,
-                result,
+                result: rawResult,
                 categories: questionCategories,
                 heatDemandQuestions: props.heatDemandQuestions,
                 heatingAnswers,
@@ -221,7 +234,7 @@ export default function FireFinder(props: FireFinderProps) {
     }, [
         showFires,
         props.noLog,
-        result,
+        rawResult,
         locationData,
         questionCategories,
         props.brand?.slug,
@@ -378,6 +391,7 @@ export default function FireFinder(props: FireFinderProps) {
             "(prefers-reduced-motion: reduce)",
         ).matches;
         if (!box || !results || reduced) {
+            if (next && intro) settleIntroHeight(intro);
             document.body.classList.toggle("rail", next);
             setRail(next);
             return;
@@ -415,6 +429,7 @@ export default function FireFinder(props: FireFinderProps) {
                 `${intro.offsetHeight}px`,
             );
         }
+        if (next && intro) settleIntroHeight(intro);
         flushSync(() => setRail(next));
 
         const box1 = document.querySelector<HTMLElement>("aside[data-filters]");
@@ -493,6 +508,40 @@ export default function FireFinder(props: FireFinderProps) {
         ...questionCategories.map((c) => c.name),
     ];
 
+    // "Download my recommendations": the answers on screen and the fires, as one HTML file
+    function saveRecommendations(texts: {
+        closeText: string;
+        moreText: string;
+        closestText: string;
+    }) {
+        const rule = pickRuleProfile(
+            locationData?.airShedRule ?? null,
+            locationData?.regionRule ?? null,
+            propertyOver2Hectares,
+        );
+        downloadReport(
+            buildReport({
+                location: locationData,
+                result,
+                stepTitles,
+                categories: questionCategories,
+                heatDemandQuestions: props.heatDemandQuestions,
+                heatingAnswers,
+                propertyAnswers,
+                m2ToHeat,
+                heatShare,
+                propertyOver2Hectares,
+                askedPropertySize: country === "NZ",
+                replacingExistingWoodBurner,
+                askedReplacing: caresAboutReplacement(rule),
+                currentBurner,
+                currentBurnerAfterYear,
+                yearAsked: rule?.replacedInstalledAfter ?? null,
+                ...texts,
+            }),
+        );
+    }
+
     return (
         <div
             className={[
@@ -521,6 +570,8 @@ export default function FireFinder(props: FireFinderProps) {
                 setCurrentBurner={setCurrentBurner}
                 currentBurnerAfterYear={currentBurnerAfterYear}
                 setCurrentBurnerAfterYear={setCurrentBurnerAfterYear}
+                ruleName={ruleName(result.ruleProfile, locationData)}
+                onOpenRule={() => setRuleOpen(true)}
                 removeAnswers={removeAnswers}
                 showingFires={showFires}
                 bestCount={result.best.length}
@@ -575,6 +626,9 @@ export default function FireFinder(props: FireFinderProps) {
                 brand={props.brand}
                 onBeforeOpen={maybeRemind}
                 closeProduct={closeProduct}
+                ruleOpen={ruleOpen}
+                onRuleOpen={setRuleOpen}
+                onDownload={saveRecommendations}
             />
 
             {reminder && (
@@ -586,4 +640,36 @@ export default function FireFinder(props: FireFinderProps) {
             )}
         </div>
     );
+}
+
+/**
+ * Collapsing: the heading shrinks the first time the fires load (body.compact), at the same moment as the
+ * first collapse. Go under its final height straight away, so the column ends in the same spot as every
+ * later minimise (it was ~44 px lower, because --intro-h was the old, tall height and is frozen while collapsed).
+ */
+function settleIntroHeight(intro: HTMLElement) {
+    const phone = window.matchMedia("(max-width: 699px)").matches;
+    // the same class Results adds when the fires first load: it then finds it set and skips
+    if (!phone) document.body.classList.add("compact");
+    document.documentElement.style.setProperty(
+        "--intro-h",
+        `${finalIntroHeight(intro)}px`,
+    );
+}
+
+/** The heading's height once its transition has finished, with the filter open: measured on a hidden copy */
+function finalIntroHeight(intro: HTMLElement) {
+    const body = document.body;
+    const railed = body.classList.contains("rail");
+    body.classList.remove("rail");
+    const copy = intro.cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-intro");
+    copy.setAttribute("aria-hidden", "true");
+    copy.style.visibility = "hidden";
+    copy.style.transition = "none"; // a new element starts at its final size anyway; this makes sure
+    intro.after(copy);
+    const height = copy.offsetHeight;
+    copy.remove();
+    if (railed) body.classList.add("rail");
+    return height;
 }

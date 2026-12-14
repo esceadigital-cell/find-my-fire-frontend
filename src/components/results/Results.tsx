@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./Results.module.scss";
-import { FilterResult, Match } from "@/lib/filterFires";
+import { Match, ShownResult } from "@/lib/filterFires";
 import { Brand, LocationData, Product, ProductLink } from "@/types";
 import { LINKS } from "@/lib/links";
+import { DISCLAIMER } from "@/lib/tips";
 import ResultGrid from "../resultGrid/ResultGrid";
 import NeedsSummary from "../needsSummary/NeedsSummary";
 import Skeleton from "../skeleton/Skeleton";
@@ -16,13 +17,18 @@ import ProductLinksDialog from "../productLinksDialog/ProductLinksDialog";
 import { logClick } from "@/lib/log";
 
 interface ResultsProps {
-    result: FilterResult;
+    result: ShownResult;
     location: LocationData | null;
     m2ToHeat: number | null;
     /** show the fires (from the first preference step on, once there's a heat need) */
     showFires: boolean;
     /** the step where the fires start showing, for the text before then */
     firesAt: { step: number; title: string };
+    /** the rule dialog: open from "What your home needs" or from the line under the map in step 1 */
+    ruleOpen: boolean;
+    onRuleOpen: (open: boolean) => void;
+    /** "Download my recommendations": gets the section texts, so the file says the same as the screen */
+    onDownload: (texts: { closeText: string; moreText: string; closestText: string }) => void;
     /** the brand on a brand's own page; its links are used, and "Find a retailer" goes to its site */
     brand?: Brand;
     /** called when a fire is opened or ticked: may show the reminder (it never blocks the click) */
@@ -60,7 +66,6 @@ export default function Results(props: ResultsProps) {
     const [compareIds, setCompareIds] = useState<string[]>([]);
     const [compareMessage, setCompareMessage] = useState("");
     const [compareOpen, setCompareOpen] = useState(false);
-    const [ruleOpen, setRuleOpen] = useState(false);
     const [linksFor, setLinksFor] = useState<{
         product: Product;
         links: ProductLink[];
@@ -230,22 +235,17 @@ export default function Results(props: ResultsProps) {
         content = (
             <div className={styles.gate}>
                 <h2>Your fires will appear here</h2>
-                <p>
-                    {props.result.kwNeeded === null
-                        ? "Add your location and the room’s size (steps 1 and 2). Then we can work out the heat you need."
-                        : props.firesAt.title
-                            ? `Answer the questions on the left. Your fires appear at step ${props.firesAt.step}, ${props.firesAt.title}.`
-                            : "Answer every step on the left, then press “See your fires”."}
-                </p>
             </div>
         );
     } else if (loading) {
         content = <Skeleton />;
     } else {
         const kw = props.result.kwNeeded || null; // 0 (just for looks): no heat need to compare with
-        const closeText = `Up to 1.1 kW under the ${props.result.kwNeeded} kW you need. Enough if the room has other heating, or rarely gets very cold.`;
+        const closeText = `Up to 1.1 kW under the ${props.result.kwNeeded} kW you need.`;
         const moreText =
             "They suit your room and the rules, but not all of your preferences.";
+        const closestText =
+            "None of the fires match all your answers. These come closest.";
         const shared = {
             onOpenProduct: openProduct,
             compareIds,
@@ -255,11 +255,15 @@ export default function Results(props: ResultsProps) {
             <>
                 <>
                     <ResultGrid
+                        // a new grid when Best starts or stops showing close fires, so it gets their default sort
+                        key={props.result.under ? "best-under" : "best"}
                         phone={phone}
                         matches={props.result.best}
                         kind="top"
                         title="Best for your home"
                         kwNeeded={kw}
+                        under={props.result.under}
+                        note={props.result.closest ? closestText : undefined}
                         emptyText="No fire meets every requirement yet. Try a different answer in one of the steps."
                         {...shared}
                     />
@@ -287,13 +291,9 @@ export default function Results(props: ResultsProps) {
                     )}
                 </>
                 <NextSteps
-                    postcode={props.location?.postcode ?? null}
                     retailerUrl={props.brand?.retailerUrl ?? undefined}
-                    retailerName={props.brand?.brandName}
-                    shortlist={
-                        props.result.best.length
-                            ? props.result.best
-                            : props.result.more
+                    onDownload={() =>
+                        props.onDownload({ closeText, moreText, closestText })
                     }
                 />
             </>
@@ -314,14 +314,20 @@ export default function Results(props: ResultsProps) {
                     m2ToHeat={props.m2ToHeat}
                     showing={ready && !loading}
                     compact={needsCompact}
-                    onOpenRule={() => setRuleOpen(true)}
+                    onOpenRule={() => props.onRuleOpen(true)}
                 />
 
                 {content}
 
                 <footer className={styles.footer}>
+                    {/* its own line: the wrapper takes the full width (68ch on the text keeps it narrow) */}
+                    <div className={styles.disclaimerRow}>
+                        <p className={styles.disclaimer}>{DISCLAIMER}</p>
+                    </div>
                     <span>© {new Date().getFullYear()} Escea</span>
-                    <a href={LINKS.privacy}>Privacy Policy</a>
+                    <a href={LINKS.privacy} target="_blank" rel="noreferrer">
+                        Privacy Policy
+                    </a>
                 </footer>
             </section>
 
@@ -344,10 +350,10 @@ export default function Results(props: ResultsProps) {
                     onClose={() => setCompareOpen(false)}
                 />
             )}
-            {ruleOpen && props.location && (
+            {props.ruleOpen && props.location && (
                 <RuleDialog
                     location={props.location}
-                    onClose={() => setRuleOpen(false)}
+                    onClose={() => props.onRuleOpen(false)}
                     rule={props.result.ruleProfile}
                 />
             )}

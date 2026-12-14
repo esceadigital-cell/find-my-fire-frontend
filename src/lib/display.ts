@@ -1,5 +1,18 @@
 // How products are shown: names for fuels and install types, and the card colour.
-import { Product } from "@/types";
+import { LocationData, Product, RuleProfile } from "@/types";
+
+/**
+ * The rule line's text ("What your home needs" and under the map in step 1): the air shed's name
+ * if the rule that applies is the air shed's, otherwise "<region> rules apply". Null: no line.
+ */
+export function ruleName(rule: RuleProfile | null, location: LocationData | null) {
+    const fromAirShed = rule !== null && rule === location?.airShedRule;
+    return fromAirShed
+        ? (location?.airShed ?? null)
+        : location?.region
+            ? `${location.region} rules apply`
+            : null;
+}
 
 export const FUEL_NAMES = { gas: "Gas", wood: "Wood", electric: "Electric" };
 

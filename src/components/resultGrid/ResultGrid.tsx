@@ -24,6 +24,10 @@ interface ResultGridProps {
     emptyText?: string;
     /** phones: a row that scrolls sideways (cards at 64% width) instead of a grid */
     phone?: boolean;
+    /** Best shows close fires (none meet the full heat need): sorted like the close section */
+    under?: boolean;
+    /** a line after the count, e.g. when Best shows the "You might love these too" fires */
+    note?: string;
 }
 
 const FUELS: Fuel[] = ["gas", "wood", "electric"];
@@ -48,16 +52,17 @@ function sortMatches(list: Match[], sort: Sort) {
 }
 
 /**
- * One section of results on tablet and desktop: a grid of cards.
- * Best starts with 2 rows, the others with 1; "Show more" adds a row. Sorting never changes how many show.
+ * One section of results on tablet and desktop: a grid of cards, every fire in it.
+ * On phones: a row that scrolls sideways.
  */
 export default function ResultGrid(props: ResultGridProps) {
     const [per, setPer] = useState(3);
-    // Close on heat: highest first, so the one closest to the need comes first
+    // Close on heat (also when Best shows close fires): highest first, so the one closest to the need comes first
     const [sort, setSort] = useState<Sort>(
-        props.kind === "close" ? { ...DEFAULT_SORT, kw: "desc" } : DEFAULT_SORT,
+        props.kind === "close" || props.under
+            ? { ...DEFAULT_SORT, kw: "desc" }
+            : DEFAULT_SORT,
     );
-    const [rows, setRows] = useState(props.kind === "top" ? 2 : 1);
 
     useEffect(() => {
         const update = () => setPer(cardsPerRow());
@@ -66,9 +71,28 @@ export default function ResultGrid(props: ResultGridProps) {
         return () => window.removeEventListener("resize", update);
     }, []);
 
-    // Any change in the answers starts again from the first rows
     const ids = props.matches.map((m) => m.product.documentId).join();
-    useEffect(() => setRows(props.kind === "top" ? 2 : 1), [ids, props.kind]);
+
+    // When the line under the heading wraps, hide a "·" that would end or start a line
+    const subLeft = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const row = subLeft.current;
+        if (!row) return;
+        const tidy = () => {
+            const seps = [...row.querySelectorAll<HTMLElement>(`:scope > .${styles.sep}`)];
+            seps.forEach((s) => (s.style.display = ""));
+            seps.forEach((s) => {
+                const a = s.previousElementSibling;
+                const b = s.nextElementSibling;
+                if (a && b && b.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 2)
+                    s.style.display = "none";
+            });
+        };
+        tidy();
+        const observer = new ResizeObserver(tidy);
+        observer.observe(row);
+        return () => observer.disconnect();
+    }, [ids, props.explanation, props.note]);
 
     const sorted = useMemo(
         () => sortMatches(props.matches, sort),
@@ -78,9 +102,6 @@ export default function ResultGrid(props: ResultGridProps) {
         props.matches.some((m) => m.product.fuelType === f),
     );
     const n = sorted.length;
-    const base = (props.kind === "top" ? 2 : 1) * per;
-    const shown = Math.min(n, rows * per);
-    const all = shown >= n;
 
     // ---------- Phones: the sideways row, its counter and arrows ----------
     const track = useRef<HTMLDivElement>(null);
@@ -115,13 +136,34 @@ export default function ResultGrid(props: ResultGridProps) {
         <section className={sectionClass} aria-label={props.title}>
             <div className={styles.head}>
                 <h2>{props.title}</h2>
-                {/* The line under the heading: count or explanation, fuel types, and Sort by at the right end */}
+                {/* The line under the heading: Sort by, count or explanation, a note (if any), fuel types */}
                 <div className={styles.subRow}>
-                    <div className={styles.subLeft}>
+                    <div ref={subLeft} className={styles.subLeft}>
+                        {n > 1 && (
+                            <>
+                                <SortBy
+                                    sort={sort}
+                                    onChange={setSort}
+                                    fuels={fuels}
+                                    sectionName={props.title}
+                                />
+                                <span className={styles.sep} aria-hidden="true">
+                                    ·
+                                </span>
+                            </>
+                        )}
                         <span>
                             {props.explanation ??
                                 `${n} fire${n === 1 ? "" : "s"}`}
                         </span>
+                        {props.note && (
+                            <>
+                                <span className={styles.sep} aria-hidden="true">
+                                    ·
+                                </span>
+                                <span>{props.note}</span>
+                            </>
+                        )}
                         {fuels.length > 0 && (
                             <>
                                 <span className={styles.sep} aria-hidden="true">
@@ -143,14 +185,6 @@ export default function ResultGrid(props: ResultGridProps) {
                             </>
                         )}
                     </div>
-                    {n > 1 && (
-                        <SortBy
-                            sort={sort}
-                            onChange={setSort}
-                            fuels={fuels}
-                            sectionName={props.title}
-                        />
-                    )}
                 </div>
             </div>
 
@@ -214,7 +248,7 @@ export default function ResultGrid(props: ResultGridProps) {
                     className={styles.grid}
                     style={{ "--per": per } as React.CSSProperties}
                 >
-                    {sorted.slice(0, shown).map((m, i) => (
+                    {sorted.map((m, i) => (
                         <Card
                             key={m.product.documentId}
                             match={m}
@@ -236,24 +270,6 @@ export default function ResultGrid(props: ResultGridProps) {
                 </div>
             )}
 
-            {n > base && !props.phone && (
-                <div className={styles.moreRow}>
-                    <span>
-                        {all ? `Showing all ${n}` : `Showing ${shown} of ${n}`}
-                    </span>
-                    <button
-                        type="button"
-                        className={styles.moreButton}
-                        onClick={() =>
-                            setRows(
-                                all ? (props.kind === "top" ? 2 : 1) : rows + 1,
-                            )
-                        }
-                    >
-                        {all ? "Show fewer" : "Show more"}
-                    </button>
-                </div>
-            )}
         </section>
     );
 }

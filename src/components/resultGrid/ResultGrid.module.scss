@@ -50,8 +50,7 @@
     border-bottom: 1px solid $line;
 }
 
-// The line under the heading: the left part grows, so Sort by sits at the right end.
-// If it doesn't fit, Sort by wraps to the start of the next line.
+// The line under the heading: Sort by · count or explanation · fuel types. It wraps when it doesn't fit.
 .subRow {
     display: flex;
     flex-wrap: wrap;
@@ -307,23 +306,6 @@
         margin: 0;
         accent-color: $ink;
     }
-}
-
-// ---------- Show more ----------
-
-.moreRow {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding-top: 4px;
-    font-size: 14px;
-    color: $muted;
-}
-
-.moreButton {
-    @include btn;
-    min-width: 180px;
 }
 
 // ---------- Phones: a row that scrolls sideways ----------

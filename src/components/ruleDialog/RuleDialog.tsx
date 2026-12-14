@@ -6,6 +6,7 @@ import { LocationData, RuleProfile } from "@/types";
 import { useDialog } from "@/lib/dialog";
 import Icon, { RuleIcon } from "../icon/Icon";
 import LocationMap from "../locationMap/LocationMap";
+import { DISCLAIMER } from "@/lib/tips";
 
 interface RuleDialogProps {
     location: LocationData;
@@ -93,6 +94,7 @@ export default function RuleDialog(props: RuleDialogProps) {
                         Source
                     </a>
                 )}
+                <p className={styles.disclaimer}>{DISCLAIMER}</p>
 
                 <div className={styles.actions}>
                     <button

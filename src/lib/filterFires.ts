@@ -44,6 +44,26 @@ export type FilterResult = {
     ruleProfile: RuleProfile | null; // the rule that applies at the address
 };
 
+/** The lists as they're shown: filterFires' result, with fires moved up into Best when it's empty */
+export type ShownResult = FilterResult & {
+    under: boolean; // Best shows the close fires: none meet the full heat need
+    closest: boolean; // Best shows the "You might love these too" fires: none match every answer
+};
+
+/**
+ * So "Best for your home" is never a dead end while other fires suit the home:
+ * 1. no best matches but some close ones: the close ones become Best
+ * 2. no best and no close, but some "You might love these too": those become Best
+ * filterFires itself is unchanged; this runs on its result.
+ */
+export function showResult(raw: FilterResult): ShownResult {
+    if (raw.best.length === 0 && raw.close.length > 0)
+        return { ...raw, best: raw.close, close: [], under: true, closest: false };
+    if (raw.best.length === 0 && raw.close.length === 0 && raw.more.length > 0)
+        return { ...raw, best: raw.more, more: [], under: false, closest: true };
+    return { ...raw, under: false, closest: false };
+}
+
 /**
  * The rule profile that applies: the air shed's rule if there is one and it applies for the property size,
  * otherwise the region's (if it applies). Without an air shed rule, the region's is checked directly.
