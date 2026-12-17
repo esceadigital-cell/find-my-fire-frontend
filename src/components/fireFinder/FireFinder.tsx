@@ -13,14 +13,7 @@ import {
     PropertyQuestion,
     QuestionCategory,
 } from "@/types";
-import {
-    useCallback,
-    useDeferredValue,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import SideBar from "../SideBar/SideBar";
 import Results from "../results/Results";
@@ -99,21 +92,14 @@ export default function FireFinder(props: FireFinderProps) {
         });
     }
 
-    // The answers the results are worked out from: deferred copies, so a pressed answer button turns black
-    // straight away and the (heavier) filtering and results follow a moment later. Same results, just not blocking.
-    const deferredHeating = useDeferredValue(heatingAnswers);
-    const deferredProperty = useDeferredValue(propertyAnswers);
-    const deferredM2 = useDeferredValue(m2ToHeat);
-    const deferredShare = useDeferredValue(heatShare);
-
     // Recalculated whenever an answer, the location or the products change
     const rawResult = useMemo(
         () =>
             filterFires({
                 products: props.products,
                 country: locationData?.country ?? null,
-                m2ToHeat: deferredM2,
-                heatShare: deferredShare,
+                m2ToHeat,
+                heatShare,
                 climateZone: locationData?.climateZone ?? null,
                 airShedRule: locationData?.airShedRule ?? null,
                 regionRule: locationData?.regionRule ?? null,
@@ -121,20 +107,20 @@ export default function FireFinder(props: FireFinderProps) {
                 replacingExistingWoodBurner,
                 currentBurner,
                 currentBurnerAfterYear,
-                heatingAnswers: deferredHeating,
-                propertyAnswers: deferredProperty,
+                heatingAnswers,
+                propertyAnswers,
             }),
         [
             props.products,
             locationData,
-            deferredM2,
-            deferredShare,
+            m2ToHeat,
+            heatShare,
             propertyOver2Hectares,
             replacingExistingWoodBurner,
             currentBurner,
             currentBurnerAfterYear,
-            deferredHeating,
-            deferredProperty,
+            heatingAnswers,
+            propertyAnswers,
         ],
     );
     // What's shown: fires moved up into "Best for your home" when it's empty (see showResult).
@@ -206,16 +192,16 @@ export default function FireFinder(props: FireFinderProps) {
             .filter(
                 (q) =>
                     q.onlyIfItNarrows &&
-                    !deferredProperty[q.documentId]?.chosen.length,
+                    !propertyAnswers[q.documentId]?.chosen.length,
             );
         for (const q of flagged) {
-            const others = { ...deferredProperty };
+            const others = { ...propertyAnswers };
             delete others[q.documentId];
             const left = filterFires({
                 products: props.products,
                 country: locationData?.country ?? null,
-                m2ToHeat: deferredM2,
-                heatShare: deferredShare,
+                m2ToHeat,
+                heatShare,
                 climateZone: locationData?.climateZone ?? null,
                 airShedRule: locationData?.airShedRule ?? null,
                 regionRule: locationData?.regionRule ?? null,
@@ -223,7 +209,7 @@ export default function FireFinder(props: FireFinderProps) {
                 replacingExistingWoodBurner,
                 currentBurner,
                 currentBurnerAfterYear,
-                heatingAnswers: deferredHeating,
+                heatingAnswers,
                 propertyAnswers: others,
             });
             const fires = [...left.best, ...left.close, ...left.more].map(
@@ -236,14 +222,14 @@ export default function FireFinder(props: FireFinderProps) {
         questionCategories,
         props.products,
         locationData,
-        deferredM2,
-        deferredShare,
+        m2ToHeat,
+        heatShare,
         propertyOver2Hectares,
         replacingExistingWoodBurner,
         currentBurner,
         currentBurnerAfterYear,
-        deferredHeating,
-        deferredProperty,
+        heatingAnswers,
+        propertyAnswers,
     ]);
 
     // Focus rings only show when the keyboard is used, not on every click

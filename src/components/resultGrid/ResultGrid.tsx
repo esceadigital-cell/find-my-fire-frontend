@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./ResultGrid.module.scss";
 import { Match } from "@/lib/filterFires";
 import { Product } from "@/types";
@@ -55,7 +55,7 @@ function sortMatches(list: Match[], sort: Sort) {
  * One section of results on tablet and desktop: a grid of cards, every fire in it.
  * On phones: a row that scrolls sideways.
  */
-function ResultGrid(props: ResultGridProps) {
+export default function ResultGrid(props: ResultGridProps) {
     const [per, setPer] = useState(3);
     // Close on heat (also when Best shows close fires): highest first, so the one closest to the need comes first
     const [sort, setSort] = useState<Sort>(
@@ -285,10 +285,6 @@ interface CardProps {
 }
 
 /** One fire: picture, name, a small table (heat, size, install), and View + Compare */
-// memo: only re-renders when its own props change (its fires, the compare list, the heat need …),
-// not every time an answer is pressed somewhere else on the page
-export default memo(ResultGrid);
-
 function Card(props: CardProps) {
     const p = props.match.product;
     const short = props.match.kwShort > 0;
