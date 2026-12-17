@@ -318,6 +318,13 @@ function Card(props: CardProps) {
                         <dt>Heat</dt>
                         <dd>
                             {p.maxOutputKw ?? "–"} kW
+                            {/* what the home needs, next to it (not for ambience only, where any fire will do) */}
+                            {props.kwNeeded != null && props.kwNeeded > 0 && (
+                                <span className={styles.need}>
+                                    {" "}
+                                    · you need {props.kwNeeded} kW
+                                </span>
+                            )}
                             {short && (
                                 <span className={styles.approx}>
                                     {" "}

@@ -107,7 +107,7 @@ export default function ProductLinksDialog(props: ProductLinksDialogProps) {
                     "Emissions",
                     p.emissionsGkg == null ? null : `${p.emissionsGkg} g/kg`,
                 ],
-                ["ULEB-listed", yesNo(p.uleb)],
+                ["ULEB-listed", p.uleb ? "Yes" : null], // only shown when it is: never "No"
                 ["Clean air approved", yesNo(p.clean_air_approved)],
             ],
         ],
@@ -128,7 +128,8 @@ export default function ProductLinksDialog(props: ProductLinksDialogProps) {
             [
                 ["Remote control", yesNo(p.remote_control)],
                 ["SmartHeat app", yesNo(p.smartheat_wifi)],
-                ["Wetback", p.fuelType === "wood" ? yesNo(p.wetback) : null],
+                // only shown when a wetback can be added: never "No"
+                ["Wetback", p.fuelType === "wood" && p.wetback ? "Optional" : null],
                 ["External fan", p.external_fan],
             ],
         ],

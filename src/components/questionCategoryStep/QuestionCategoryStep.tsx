@@ -31,7 +31,7 @@ interface QuestionCategoryStepProps {
     required?: boolean;
     /** questions skipped in an optional category, once the step is marked: a thin orange line beside them */
     skippedIds?: string[];
-    /** unanswered questions that wouldn't change the fires (onlyIfItNarrows): faded, can't be answered, with a label */
+    /** unanswered questions that wouldn't change the fires (onlyIfItNarrows): locked, under "Skip this question" */
     inactiveIds?: string[];
 }
 
@@ -112,7 +112,7 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
 
     /** The asterisk after a required question's label: black, orange once it's been skipped */
     function asterisk(id: string) {
-        if (!props.required || props.inactiveIds?.includes(id)) return null; // a greyed-out question isn't required
+        if (!props.required) return null;
         const skipped = props.missingIds?.includes(id);
         return (
             <span
@@ -133,7 +133,7 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
             isFollowUp && styles.followUp,
             props.missingIds?.includes(id) && styles.need,
             props.skippedIds?.includes(id) && styles.miss,
-            props.inactiveIds?.includes(id) && styles.inactive,
+            props.inactiveIds?.includes(id) && styles.redundant,
         ]
             .filter(Boolean)
             .join(" ");
@@ -218,7 +218,7 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
         const multiple =
             item.kind === "property" && !!item.question.allowMultipleAnswers;
 
-        // Wouldn't change the fires left (and not answered): faded and locked, with a label saying why
+        // Wouldn't change the fires left (and not answered): shown as normal, but locked under a "Skip this question" glass
         const inactive =
             item.kind === "property" &&
             !!props.inactiveIds?.includes(item.question.documentId);
@@ -236,13 +236,8 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
                     props.missingIds?.includes(item.question.documentId) ||
                     undefined
                 }
+                aria-disabled={inactive || undefined}
             >
-                {inactive && (
-                    <span className={styles.noChange}>
-                        This question doesn&apos;t change your current
-                        recommendations
-                    </span>
-                )}
                 <span className={styles.label}>
                     {item.question.text}
                     {asterisk(item.question.documentId)}
@@ -270,6 +265,7 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
                             key={option.id}
                             type="button"
                             disabled={inactive}
+                            tabIndex={inactive ? -1 : undefined}
                             aria-pressed={chosenIds.includes(option.id)}
                             onClick={() => {
                                 if (item.kind === "heating") {
@@ -297,6 +293,14 @@ export default function QuestionCategoryStep(props: QuestionCategoryStepProps) {
                         { kind: item.kind, question: f } as Item,
                         true,
                     ),
+                )}
+
+                {inactive && (
+                    <div className={styles.redGlass}>
+                        <span className={styles.redBox} role="note">
+                            Skip this question
+                        </span>
+                    </div>
                 )}
             </div>
         );
