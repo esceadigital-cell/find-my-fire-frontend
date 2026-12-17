@@ -26,13 +26,16 @@
 
 .strip {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0,
-            0.95fr) minmax(0, 0.7fr) minmax(0, 1.85fr);
+    // Four cells: Heat needed · Space · Climate · Region
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(
+            0,
+            0.95fr
+        ) minmax(0, 0.95fr);
     border: 1px solid $line;
     border-radius: $radius;
     overflow: hidden;
 
-    >div {
+    > div {
         padding: 12px 16px;
         display: flex;
         flex-direction: column;
@@ -41,12 +44,14 @@
         min-width: 0;
     }
 
-    // Tablet: no room for the climate
+    // Tablet: no room for the climate (Heat needed · Space · Region)
     @include tablet-down {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0,
-                0.7fr) minmax(0, 1.9fr);
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(
+                0,
+                0.95fr
+            );
 
-        >div {
+        > div {
             padding: 10px 12px;
         }
 
@@ -55,10 +60,9 @@
         }
     }
 
-    // Phones: no room for the region either
+    // Phones: no room for the region either (Heat needed · Space, the same width)
     @include phone {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0,
-                1.6fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
         .region {
             display: none;
@@ -67,7 +71,7 @@
 }
 
 // The heat needed: the same look as the other cells (dark, it read as a button)
-.strip>.heat {
+.strip > .heat {
     border-left: 0;
 }
 
@@ -209,7 +213,7 @@
         overflow: hidden;
     }
 
-    .strip>div {
+    .strip > div {
         transition: padding 0.6s $ease;
     }
 
@@ -292,7 +296,7 @@
             opacity: 0;
         }
 
-        .strip>div {
+        .strip > div {
             padding: 7px 12px;
         }
 
@@ -324,7 +328,7 @@
             font-size: 13px;
             margin-top: 8px;
 
-            >span {
+            > span {
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -339,12 +343,6 @@
     :global(body.compact) .compact {
         padding-top: 14px;
     }
-}
-
-
-// ---------- Four cells: Heat needed · Space · Climate · Region ----------
-.strip {
-    grid-template-columns: 1.25fr 0.75fr 0.95fr 0.95fr;
 }
 
 // "SHOWING 8 best matches · 12 close on heat · 4 worth a look"
@@ -368,7 +366,7 @@
 .showingValue {
     min-width: 0;
 
-    >span {
+    > span {
         white-space: nowrap;
     }
 }
