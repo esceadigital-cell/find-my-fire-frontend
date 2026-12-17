@@ -15,6 +15,7 @@ import CompareDialog from "../compareDialog/CompareDialog";
 import RuleDialog from "../ruleDialog/RuleDialog";
 import ProductLinksDialog from "../productLinksDialog/ProductLinksDialog";
 import { logClick } from "@/lib/log";
+import { useStableCallback } from "@/lib/useStableCallback";
 
 interface ResultsProps {
     result: ShownResult;
@@ -177,6 +178,11 @@ export default function Results(props: ResultsProps) {
         }
     }
 
+    // The same functions on every render, so the (memo'd) grids don't re-render all their cards
+    // each time an answer is pressed, only when their fires or the compare list change
+    const onOpenProduct = useStableCallback(openProduct);
+    const onToggleCompare = useStableCallback(toggleCompare);
+
     function removeCompare(id: string) {
         const next = compareIds.filter((x) => x !== id);
         setCompareIds(next);
@@ -247,9 +253,9 @@ export default function Results(props: ResultsProps) {
         const closestText =
             "None of the fires match all your answers. These come closest.";
         const shared = {
-            onOpenProduct: openProduct,
+            onOpenProduct,
             compareIds,
-            onToggleCompare: toggleCompare,
+            onToggleCompare,
         };
         content = (
             <>
