@@ -13,6 +13,16 @@ html {
     -webkit-tap-highlight-color: transparent;
 }
 
+// No double-tap-to-zoom on things you tap: removes the phone's tap delay,
+// so buttons respond straight away. Pinch-zoom still works.
+button,
+a,
+input,
+label,
+[role="button"] {
+    touch-action: manipulation;
+}
+
 *,
 *::before,
 *::after {
@@ -131,7 +141,6 @@ body * {
         scrollbar-color: rgba(20, 20, 20, 0.22) transparent;
     }
 }
-
 
 // Phones: while the filter is open as a sheet, the page behind it doesn't scroll
 html.sheet-open,
